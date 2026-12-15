@@ -5,7 +5,13 @@ require __DIR__ . '/_init.php';
 
 use App\Core\Security;
 
-Security::startSession();
+$user = Security::requireAdmin();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: index.php');
+    exit;
+}
+Security::requireCsrf();
+
 $_SESSION = [];
 if (ini_get('session.use_cookies')) {
     $params = session_get_cookie_params();
