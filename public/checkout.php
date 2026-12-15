@@ -163,6 +163,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
             $customerName = $shippingAddress['recipient_name'];
             $orderNumber = 'ORD-' . gmdate('ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
+            $guestTrackingToken = $customer ? null : bin2hex(random_bytes(32));
+            $trackingTokenHash = $guestTrackingToken ? hash('sha256', $guestTrackingToken) : null;
             $subtotal = number_format($subtotalCents / 100, 2, '.', '');
 
             $insertOrder = $pdo->prepare(
@@ -184,6 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'shipping_address' => json_encode($shippingAddress, JSON_THROW_ON_ERROR),
                 'subtotal' => $subtotal,
                 'grand_total' => $subtotal,
+                'tracking_access_token_hash' => $trackingTokenHash,
                 'customer_note' => $values['customer_note'] !== '' ? $values['customer_note'] : null,
             ]);
             $orderId = (int) $pdo->lastInsertId();
@@ -224,6 +227,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->commit();
             $_SESSION['recent_order_number'] = $orderNumber;
+            if ($guestTrackingToken !== null) {
+                $_SESSION['recent_guest_tracking_token'] = $guestTrackingToken;
+            } else {
+                unset($_SESSION['recent_guest_tracking_token']);
+            }
             $_SESSION['cart'] = [];
             header('Location: order-confirmation.php');
             exit;
