@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stockItems = $pdo->prepare(
                 'SELECT product_id, SUM(quantity) AS quantity
                  FROM order_items
-                 WHERE order_id = :order_id AND product_id IS NOT NULL
+                 WHERE order_id = :order_id AND product_id IS NOT NULL AND inventory_deducted = 1
                  GROUP BY product_id
                  ORDER BY product_id'
             );
