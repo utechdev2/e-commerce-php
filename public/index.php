@@ -27,6 +27,7 @@ $baseUrl = rtrim((string) ($config['app']['base_url'] ?? ''), '/');
             <a href="#beauty">Beauty</a>
             <a href="#fashion">Fashion</a>
             <a href="#story">Our story</a>
+            <a href="login.php">Account</a>
         </nav>
         <a class="header-action" href="#departments">Explore the store</a>
         <button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false">
