@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->commit();
 
         // Notify after the database update is committed. Notification failures
-        // are logged by OrderMailer and do not affect the order workflow.
+        // are recorded in the email outbox and do not affect the order workflow.
         if (in_array($targetStatus, ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'], true)) {
             $notificationQuery = $pdo->prepare(
                 'SELECT order_number, user_id, customer_name, customer_email, delivery_provider, tracking_reference
