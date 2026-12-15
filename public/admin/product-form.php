@@ -66,7 +66,7 @@ admin_header($id ? 'Edit product' : 'Add product', $user);
                     <label>Variant SKU<input name="variant_sku[]" maxlength="80" value="<?= admin_e($variant['sku']) ?>" required></label>
                     <label>Options<input name="variant_options[]" value="<?= admin_e(implode(', ', $optionText)) ?>" placeholder="Size=Medium, Colour=Black" required></label>
                     <div class="two-fields"><label>Price adjustment (GH₵)<input type="number" name="variant_price_adjustment[]" step="0.01" value="<?= admin_e($variant['price_adjustment']) ?>"></label><label>Stock<input type="number" name="variant_stock[]" min="0" step="1" value="<?= (int) $variant['stock_quantity'] ?>"></label></div>
-                    <label class="check-label"><input type="checkbox" name="variant_active[<?= (int) $variant['id'] ?>]" value="1" <?= (int) $variant['is_active'] === 1 ? 'checked' : '' ?>> Active</label>
+                    <label>Status<select name="variant_active[]"><option value="1" <?= (int) $variant['is_active'] === 1 ? 'selected' : '' ?>>Active</option><option value="0" <?= (int) $variant['is_active'] !== 1 ? 'selected' : '' ?>>Inactive</option></select></label>
                     <button type="button" class="variant-remove" onclick="this.closest('.variant-edit-row').remove()">Remove variant</button>
                 </div>
                 <?php endforeach; ?>
@@ -77,7 +77,7 @@ admin_header($id ? 'Edit product' : 'Add product', $user);
                 <label>Variant SKU<input name="variant_sku[]" maxlength="80" required></label>
                 <label>Options<input name="variant_options[]" placeholder="Size=Medium, Colour=Black" required></label>
                 <div class="two-fields"><label>Price adjustment (GH₵)<input type="number" name="variant_price_adjustment[]" step="0.01" value="0"></label><label>Stock<input type="number" name="variant_stock[]" min="0" step="1" value="0"></label></div>
-                <label class="check-label"><input type="checkbox" name="variant_active_new[]" value="1" checked> Active</label>
+                <label>Status<select name="variant_active[]"><option value="1" selected>Active</option><option value="0">Inactive</option></select></label>
                 <button type="button" class="variant-remove" onclick="this.closest('.variant-edit-row').remove()">Remove variant</button>
             </div></template>
             <script>
