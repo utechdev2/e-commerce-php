@@ -14,9 +14,15 @@ return [
         'timezone' => 'Africa/Accra',
     ],
     'mail' => [
-        // Keep disabled until a working mail transport is configured on the server.
+        // Set enabled=true only after SMTP details have been added to config.php.
         'enabled' => false,
-        'from_email' => 'orders@example.com',
+        'host' => '',
+        'port' => 587,
+        'encryption' => 'tls', // tls, ssl or none
+        'auth' => true,
+        'username' => '',
+        'password' => '',
+        'from_email' => '',
         'from_name' => 'Everyday Store',
         'reply_to' => '',
     ],
