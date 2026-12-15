@@ -108,7 +108,7 @@ $departments = $departmentsQuery->fetchAll();
             </div>
             <div class="home-department-grid">
                 <?php foreach ($departments as $index => $department): ?>
-                    <a class="home-department-card home-department-<?= homeEscape($department['slug']) ?>" href="category.php?slug=<?= homeEscape($department['slug']) ?>">
+                    <a class="home-department-card home-department-<?= homeEscape($department['slug']) ?> <?= $department['slug'] === 'beauty-cosmetics' ? 'home-beauty' : ($department['slug'] === 'fashion-clothing' ? 'home-fashion' : '') ?>" href="category.php?slug=<?= homeEscape($department['slug']) ?>">
                         <span class="home-department-top"><span><?= sprintf('%02d', $index + 1) ?></span><span><?= homeEscape($department['name']) ?></span></span>
                         <span class="home-department-bottom">
                             <span class="home-department-title"><?= homeEscape($department['name']) ?></span>
