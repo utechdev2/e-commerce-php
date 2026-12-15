@@ -41,7 +41,10 @@ function admin_header(string $title, array $user): void
         <a href="<?= admin_e(admin_url('orders.php')) ?>">Orders</a>
         <div class="sidebar-bottom">
             <span><?= admin_e(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?></span>
-            <a href="<?= admin_e(admin_url('logout.php')) ?>">Sign out</a>
+            <form method="post" action="<?= admin_e(admin_url('logout.php')) ?>">
+                <input type="hidden" name="_csrf" value="<?= admin_e(Security::csrfToken()) ?>">
+                <button class="sidebar-signout" type="submit">Sign out</button>
+            </form>
             <a href="<?= admin_e(rtrim((string) ($GLOBALS['config']['app']['base_url'] ?? ''), '/') . '/') ?>" target="_blank" rel="noopener">View storefront ↗</a>
         </div>
     </aside>
