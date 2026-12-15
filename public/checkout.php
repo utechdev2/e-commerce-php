@@ -239,7 +239,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'customer_email' => $email,
                 'grand_total' => $subtotal,
             ];
-            (new OrderMailer($config))->queueOrderPlaced($orderId, $notificationOrder, $lockedItems, $trackingUrl);
+            (new EmailNotificationQueue($pdo, $config))->queueOrderPlaced($orderId, $notificationOrder, $lockedItems, $trackingUrl);
 
             $_SESSION['recent_order_number'] = $orderNumber;
             if ($guestTrackingToken !== null) {
