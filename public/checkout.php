@@ -6,6 +6,7 @@ $pdo = ($services['database'])();
 $config = $services['config'];
 
 use App\Core\Security;
+use App\Core\OrderMailer;
 
 Security::startSession();
 $base = rtrim((string) $config['app']['base_url'], '/');
