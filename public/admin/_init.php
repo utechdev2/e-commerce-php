@@ -39,6 +39,7 @@ function admin_header(string $title, array $user): void
         <a href="<?= admin_e(admin_url('products.php')) ?>">Products</a>
         <a href="<?= admin_e(admin_url('categories.php')) ?>">Categories</a>
         <a href="<?= admin_e(admin_url('orders.php')) ?>">Orders</a>
+        <a href="<?= admin_e(admin_url('email-history.php')) ?>">Email history</a>
         <div class="sidebar-bottom">
             <span><?= admin_e(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?></span>
             <form method="post" action="<?= admin_e(admin_url('logout.php')) ?>">
