@@ -90,13 +90,31 @@ final class OrderMailer
         } catch (\Throwable $e) { error_log('Order email failed: '.$e->getMessage()); return false; }
     }
     private function layout(string $preheader,string $content): string {
-        return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.self::e($this->store).'</title></head>'
-            .'<body style="margin:0;padding:28px 12px;background:#f3f1ee;font-family:Arial,Helvetica,sans-serif;color:#292725"><div style="display:none;max-height:0;overflow:hidden">'.self::e($preheader).'</div>'
-            .'<table role="presentation" width="100%" cellspacing="0"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" style="max-width:620px;background:#fff;border:1px solid #e9e4df;border-radius:18px;overflow:hidden">'
-            .'<tr><td style="padding:26px 34px;background:#292725;color:#fff"><div style="font-family:Georgia,serif;font-size:23px">'.self::e($this->store).'</div><div style="margin-top:5px;color:#d7a5aa;font-size:9px;letter-spacing:3px">A BETTER WAY TO SHOP</div></td></tr>'
-            .'<tr><td style="padding:34px"><style>h1{font:500 29px Georgia,serif;color:#292725;margin:0 0 14px}.eyebrow{color:#a75f68;font-size:11px;font-weight:bold;letter-spacing:2px}p{line-height:1.7;color:#6f6862}h2{font-size:15px;color:#292725}.muted{font-size:12px;color:#8b8179}</style>'.$content.'</td></tr>'
-            .'<tr><td style="padding:22px 34px;background:#f8f6f3;border-top:1px solid #eee9e5;color:#8b8179;font-size:11px;line-height:1.6">Thank you for choosing '.self::e($this->store).'.<br>Questions? Reply to this email and our team will be happy to help.</td></tr>'
-            .'</table><p style="color:#aaa19a;font-size:10px">'.self::e($this->store).'</p></td></tr></table></body></html>';
+        $store = self::e($this->store);
+        $safePreheader = self::e($preheader);
+        return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>'.$store.'</title>'
+            .'<style>body{margin:0!important;padding:0!important}table{border-collapse:collapse}a{text-decoration:none} @media screen and (max-width:640px){.email-shell{width:100%!important}.email-pad{padding-left:22px!important;padding-right:22px!important}.email-title{font-size:28px!important}}</style>'
+            .'</head><body style="margin:0;padding:0;background-color:#f1efec;font-family:Arial,Helvetica,sans-serif;color:#292725">'
+            .'<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">'.$safePreheader.' &nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>'
+            .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f1efec" style="width:100%;background-color:#f1efec"><tr><td align="center" style="padding:34px 14px">'
+            .'<table role="presentation" class="email-shell" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px">'
+            .'<tr><td height="5" bgcolor="#b8757d" style="height:5px;background:#b8757d;font-size:0;line-height:0">&nbsp;</td></tr>'
+            .'<tr><td bgcolor="#292725" style="padding:25px 34px 27px;background:#292725">'
+            .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>'
+            .'<td valign="middle"><div style="font-family:Georgia,Times New Roman,serif;font-size:27px;line-height:1.1;letter-spacing:-.6px;color:#ffffff">'.$store.'</div>'
+            .'<div style="padding-top:8px;font-size:9px;line-height:1.4;letter-spacing:3px;color:#d9a5aa;text-transform:uppercase">A better way to shop</div></td>'
+            .'<td width="48" align="right" valign="middle"><div style="width:38px;height:38px;line-height:38px;border:1px solid #71666a;border-radius:50%;text-align:center;color:#e0b0b4;font-family:Georgia,Times New Roman,serif;font-size:15px">ES</div></td>'
+            .'</tr></table></td></tr>'
+            .'<tr><td bgcolor="#ffffff" class="email-pad" style="padding:38px 42px 40px;background:#ffffff">'
+            .'<style>h1{font-family:Georgia,Times New Roman,serif;font-size:32px;line-height:1.2;font-weight:normal;letter-spacing:-.5px;color:#292725;margin:8px 0 14px}h2{font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.4;color:#292725;margin:28px 0 8px}p{font-size:14px;line-height:1.75;color:#6f6862;margin:0 0 14px}.eyebrow{font-size:10px;line-height:1.4;font-weight:bold;letter-spacing:2.2px;color:#a75f68;margin:0 0 8px}.muted{font-size:12px;line-height:1.6;color:#8b8179}</style>'
+            .$content.'</td></tr>'
+            .'<tr><td bgcolor="#f8f6f3" style="padding:25px 34px 27px;background:#f8f6f3;border-top:1px solid #eee9e5">'
+            .'<div style="font-family:Georgia,Times New Roman,serif;font-size:16px;color:#393431;margin-bottom:7px">Thank you for being here.</div>'
+            .'<div style="font-size:11px;line-height:1.7;color:#827971">We appreciate you choosing '.$store.'. If you have a question about your order, simply reply to this email and our team will be happy to help.</div>'
+            .'<div style="margin-top:18px;padding-top:14px;border-top:1px solid #e9e3de;font-size:9px;line-height:1.5;letter-spacing:1.5px;color:#a49a92;text-transform:uppercase">'.$store.' &nbsp;·&nbsp; Thoughtfully selected. Made for everyday.</div>'
+            .'</td></tr></table>'
+            .'<div style="padding:16px 8px 0;font-size:10px;line-height:1.5;color:#aaa19a;text-align:center">You are receiving this email because an order was placed with '.$store.'.</div>'
+            .'</td></tr></table></body></html>';
     }
     private function reference(string $number): string { return '<div style="margin:22px 0;padding:15px 18px;background:#f8f6f3;border:1px solid #eee9e5;border-radius:10px"><div style="font-size:9px;letter-spacing:1.5px;color:#8b8179">ORDER REFERENCE</div><div style="margin-top:5px;font-size:15px;font-weight:bold">'.self::e($number).'</div></div>'; }
     private function button(string $url,string $label): string { return $url===''?'':'<p style="margin:26px 0"><a href="'.self::e($url).'" style="display:inline-block;padding:14px 22px;background:#a75f68;color:#fff;text-decoration:none;border-radius:999px;font-size:12px;font-weight:bold">'.self::e($label).'</a></p>'; }
