@@ -226,6 +226,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $payment->execute(['order_id' => $orderId, 'amount' => $subtotal]);
 
             $pdo->commit();
+
+            // Email runs only after the order transaction commits. A mail transport
+            // failure must never undo a successfully placed order.
+            $trackingUrl = $guestTrackingToken !== null
+                ? $base . '/order-tracking.php?order=' . rawurlencode($orderNumber) . '&token=' . rawurlencode($guestTrackingToken)
+                : null;
+            $notificationOrder = [
+                'order_number' => $orderNumber,
+                'customer_name' => $customerName,
+                'customer_email' => $email,
+                'grand_total' => $subtotal,
+            ];
+            (new OrderMailer($config))->sendOrderPlaced($notificationOrder, $lockedItems, $trackingUrl);
+
             $_SESSION['recent_order_number'] = $orderNumber;
             if ($guestTrackingToken !== null) {
                 $_SESSION['recent_guest_tracking_token'] = $guestTrackingToken;
