@@ -38,29 +38,68 @@ $departments = $pdo->query(
 )->fetchAll();
 
 $childrenQuery = $pdo->prepare(
-    'SELECT name, slug FROM categories
+    'SELECT id, name, slug FROM categories
      WHERE parent_id = :parent_id AND is_active = 1
      ORDER BY sort_order, name'
 );
 $childrenQuery->execute(['parent_id' => $category['id']]);
 $children = $childrenQuery->fetchAll();
 
-$productsQuery = $pdo->prepare(
-    'SELECT p.id, p.name, p.slug, p.short_description, p.price, p.compare_at_price,
-            p.stock_quantity, pi.image_path, pi.alt_text
-     FROM products p
-     LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = 1
-     WHERE (p.category_id = :category_id OR p.category_id IN (
-                SELECT child.id FROM categories child
-                WHERE child.parent_id = :child_parent_id AND child.is_active = 1
-           ))
-       AND p.status = \'active\'
-     ORDER BY p.is_featured DESC, p.published_at DESC, p.created_at DESC'
-);
-$productsQuery->execute([
-    'category_id' => $category['id'],
-    'child_parent_id' => $category['id'],
-]);
+$search = trim((string) ($_GET['q'] ?? ''));
+$search = mb_substr($search, 0, 100);
+$sort = (string) ($_GET['sort'] ?? 'featured');
+$sortOptions = [
+    'featured' => 'p.is_featured DESC, p.published_at DESC, p.created_at DESC',
+    'newest' => 'p.published_at DESC, p.created_at DESC',
+    'price_asc' => 'p.price ASC, p.name ASC',
+    'price_desc' => 'p.price DESC, p.name ASC',
+    'name_asc' => 'p.name ASC',
+];
+if (!isset($sortOptions[$sort])) {
+    $sort = 'featured';
+}
+
+$selectedChildId = filter_var($_GET['subcategory'] ?? '', FILTER_VALIDATE_INT);
+$validChildIds = array_map(static fn(array $child): int => (int) $child['id'], $children);
+if ($selectedChildId === false || !in_array((int) $selectedChildId, $validChildIds, true)) {
+    $selectedChildId = null;
+} else {
+    $selectedChildId = (int) $selectedChildId;
+}
+$inStockOnly = ($_GET['availability'] ?? '') === 'in_stock';
+
+$where = [];
+$params = [];
+if ($selectedChildId !== null) {
+    $where[] = 'p.category_id = :selected_category_id';
+    $params['selected_category_id'] = $selectedChildId;
+} else {
+    $where[] = '(p.category_id = :category_id OR p.category_id IN (
+        SELECT child.id FROM categories child
+        WHERE child.parent_id = :child_parent_id AND child.is_active = 1
+    ))';
+    $params['category_id'] = (int) $category['id'];
+    $params['child_parent_id'] = (int) $category['id'];
+}
+$where[] = "p.status = 'active'";
+
+if ($search !== '') {
+    $where[] = '(p.name LIKE :search_name OR p.short_description LIKE :search_description)';
+    $params['search_name'] = '%' . $search . '%';
+    $params['search_description'] = '%' . $search . '%';
+}
+if ($inStockOnly) {
+    $where[] = 'p.stock_quantity > 0';
+}
+
+$productsSql = 'SELECT p.id, p.name, p.slug, p.short_description, p.price, p.compare_at_price,
+                       p.stock_quantity, pi.image_path, pi.alt_text
+                FROM products p
+                LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = 1
+                WHERE ' . implode(' AND ', $where) . '
+                ORDER BY ' . $sortOptions[$sort];
+$productsQuery = $pdo->prepare($productsSql);
+$productsQuery->execute($params);
 $products = $productsQuery->fetchAll();
 
 $parent = null;
@@ -69,6 +108,8 @@ if ($category['parent_id'] !== null) {
     $parentQuery->execute(['id' => $category['parent_id']]);
     $parent = $parentQuery->fetch() ?: null;
 }
+
+$filterActive = $search !== '' || $selectedChildId !== null || $inStockOnly || $sort !== 'featured';
 ?>
 <!doctype html>
 <html lang="en">
@@ -104,9 +145,47 @@ if ($category['parent_id'] !== null) {
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <form class="catalogue-filters" method="get" action="category.php">
+        <input type="hidden" name="slug" value="<?= e($category['slug']) ?>">
+        <label class="catalogue-search">
+            <span>Search this collection</span>
+            <input type="search" name="q" value="<?= e($search) ?>" placeholder="Search products..." maxlength="100">
+        </label>
+        <?php if ($children): ?>
+            <label>
+                <span>Category</span>
+                <select name="subcategory">
+                    <option value="">All categories</option>
+                    <?php foreach ($children as $child): ?>
+                        <option value="<?= (int) $child['id'] ?>" <?= $selectedChildId === (int) $child['id'] ? 'selected' : '' ?>><?= e($child['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        <?php endif; ?>
+        <label>
+            <span>Sort by</span>
+            <select name="sort">
+                <option value="featured" <?= $sort === 'featured' ? 'selected' : '' ?>>Featured</option>
+                <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
+                <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price: low to high</option>
+                <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price: high to low</option>
+                <option value="name_asc" <?= $sort === 'name_asc' ? 'selected' : '' ?>>Name: A–Z</option>
+            </select>
+        </label>
+        <label class="catalogue-stock-filter">
+            <input type="checkbox" name="availability" value="in_stock" <?= $inStockOnly ? 'checked' : '' ?>>
+            <span>In stock only</span>
+        </label>
+        <div class="catalogue-filter-actions">
+            <button type="submit" class="catalogue-apply">Apply filters</button>
+            <?php if ($filterActive): ?><a href="category.php?slug=<?= e($category['slug']) ?>" class="catalogue-reset">Clear</a><?php endif; ?>
+        </div>
+    </form>
+
     <div class="catalogue-toolbar">
-        <span><?= count($products) ?> <?= count($products) === 1 ? 'product' : 'products' ?></span>
-        <span>New discoveries, thoughtfully selected</span>
+        <span><?= count($products) ?> <?= count($products) === 1 ? 'product' : 'products' ?> found</span>
+        <span><?= $filterActive ? 'Your selected filters' : 'New discoveries, thoughtfully selected' ?></span>
     </div>
     <?php if ($products): ?>
         <div class="product-grid">
@@ -131,9 +210,13 @@ if ($category['parent_id'] !== null) {
     <?php else: ?>
         <section class="empty-catalogue">
             <span class="empty-icon">✳</span>
-            <h2>Something lovely is on its way.</h2>
-            <p>We're preparing this collection. Check back soon for the first arrivals.</p>
-            <a class="primary-action" href="index.php#departments">Explore other departments</a>
+            <h2><?= $filterActive ? 'No matching products found.' : 'Something lovely is on its way.' ?></h2>
+            <p><?= $filterActive ? 'Try another search or adjust your filters to see more of this collection.' : "We're preparing this collection. Check back soon for the first arrivals." ?></p>
+            <?php if ($filterActive): ?>
+                <a class="primary-action" href="category.php?slug=<?= e($category['slug']) ?>">Clear all filters</a>
+            <?php else: ?>
+                <a class="primary-action" href="index.php#departments">Explore other departments</a>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 </main>
