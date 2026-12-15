@@ -38,25 +38,16 @@ $featuredQuery = $pdo->query(
 );
 $featuredProducts = $featuredQuery->fetchAll();
 
-$beautyCountQuery = $pdo->prepare(
-    "SELECT COUNT(*)
-     FROM products p
-     INNER JOIN categories c ON c.id = p.category_id
-     WHERE p.status = 'active'
-       AND (c.slug = :slug OR c.parent_id = (SELECT id FROM categories WHERE slug = :parent_slug LIMIT 1))"
+$departmentsQuery = $pdo->query(
+    "SELECT c.id, c.name, c.slug, c.description, COUNT(DISTINCT p.id) AS product_count
+     FROM categories c
+     LEFT JOIN categories child ON child.parent_id = c.id AND child.is_active = 1
+     LEFT JOIN products p ON (p.category_id = c.id OR p.category_id = child.id) AND p.status = 'active'
+     WHERE c.parent_id IS NULL AND c.is_active = 1
+     GROUP BY c.id, c.name, c.slug, c.description, c.sort_order
+     ORDER BY c.sort_order, c.name"
 );
-$beautyCountQuery->execute(['slug' => 'beauty-cosmetics', 'parent_slug' => 'beauty-cosmetics']);
-$beautyCount = (int) $beautyCountQuery->fetchColumn();
-
-$fashionCountQuery = $pdo->prepare(
-    "SELECT COUNT(*)
-     FROM products p
-     INNER JOIN categories c ON c.id = p.category_id
-     WHERE p.status = 'active'
-       AND (c.slug = :slug OR c.parent_id = (SELECT id FROM categories WHERE slug = :parent_slug LIMIT 1))"
-);
-$fashionCountQuery->execute(['slug' => 'fashion-clothing', 'parent_slug' => 'fashion-clothing']);
-$fashionCount = (int) $fashionCountQuery->fetchColumn();
+$departments = $departmentsQuery->fetchAll();
 ?>
 <!doctype html>
 <html lang="en">
@@ -65,15 +56,16 @@ $fashionCount = (int) $fashionCountQuery->fetchColumn();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#eeefed">
     <title><?= homeEscape($appName) ?> — Find your everyday favourite</title>
-    <meta name="description" content="Discover thoughtfully selected beauty and fashion at <?= homeEscape($appName) ?>. Find your next everyday favourite.">
+    <meta name="description" content="Discover beauty, fashion, bags, accessories and home essentials at <?= homeEscape($appName) ?>. Find your next everyday favourite.">
     <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css">
 </head>
 <body class="home-page">
     <header class="site-header">
         <a class="brand" href="index.php" aria-label="<?= homeEscape($appName) ?> home"><?= homeEscape($appName) ?><span class="brand-period">.</span></a>
         <nav class="main-nav" id="main-nav" aria-label="Main navigation">
-            <a href="category.php?slug=beauty-cosmetics">Beauty</a>
-            <a href="category.php?slug=fashion-clothing">Fashion</a>
+            <?php foreach ($departments as $department): ?>
+                <a href="category.php?slug=<?= homeEscape($department['slug']) ?>"><?= homeEscape($department['name']) ?></a>
+            <?php endforeach; ?>
             <a href="#our-story">Our story</a>
         </nav>
         <div class="header-tools">
@@ -115,16 +107,16 @@ $fashionCount = (int) $fashionCountQuery->fetchColumn();
                 <span class="section-index">01 / THE COLLECTIONS</span>
             </div>
             <div class="home-department-grid">
-                <a class="home-department-card home-beauty" href="category.php?slug=beauty-cosmetics">
-                    <span class="home-department-top"><span>01</span><span>BEAUTY & COSMETICS</span></span>
-                    <span class="home-department-bottom"><span class="home-department-title">Your glow,<br>your way.</span><span class="home-department-cta">Explore beauty <b>↗</b></span></span>
-                    <span class="home-department-count"><?= $beautyCount ?> <?= $beautyCount === 1 ? 'product' : 'products' ?></span>
-                </a>
-                <a class="home-department-card home-fashion" href="category.php?slug=fashion-clothing">
-                    <span class="home-department-top"><span>02</span><span>FASHION & CLOTHING</span></span>
-                    <span class="home-department-bottom"><span class="home-department-title">Wear what<br>feels like you.</span><span class="home-department-cta">Explore fashion <b>↗</b></span></span>
-                    <span class="home-department-count"><?= $fashionCount ?> <?= $fashionCount === 1 ? 'product' : 'products' ?></span>
-                </a>
+                <?php foreach ($departments as $index => $department): ?>
+                    <a class="home-department-card home-department-<?= homeEscape($department['slug']) ?>" href="category.php?slug=<?= homeEscape($department['slug']) ?>">
+                        <span class="home-department-top"><span><?= sprintf('%02d', $index + 1) ?></span><span><?= homeEscape($department['name']) ?></span></span>
+                        <span class="home-department-bottom">
+                            <span class="home-department-title"><?= homeEscape($department['name']) ?></span>
+                            <span class="home-department-cta">Explore department <b>↗</b></span>
+                        </span>
+                        <span class="home-department-count"><?= (int) $department['product_count'] ?> <?= (int) $department['product_count'] === 1 ? 'product' : 'products' ?></span>
+                    </a>
+                <?php endforeach; ?>
             </div>
         </section>
 
@@ -181,7 +173,7 @@ $fashionCount = (int) $fashionCountQuery->fetchColumn();
 
     <footer class="home-footer">
         <div class="footer-main"><a class="brand" href="index.php"><?= homeEscape($appName) ?><span class="brand-period">.</span></a><p>Find your everyday favourite.</p><a href="#departments">Back to top ↑</a></div>
-        <div class="footer-bottom"><span>© <?= date('Y') ?> <?= homeEscape($appName) ?>. All rights reserved.</span><span>BEAUTY · FASHION · YOUR EVERYDAY</span></div>
+        <div class="footer-bottom"><span>© <?= date('Y') ?> <?= homeEscape($appName) ?>. All rights reserved.</span><span>BEAUTY · FASHION · ACCESSORIES · HOME</span></div>
     </footer>
 
     <script>
