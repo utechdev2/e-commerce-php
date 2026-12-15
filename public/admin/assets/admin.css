@@ -100,3 +100,5 @@
 .admin-notification-actions form{margin:0}
 .admin-notification-actions button{border:0;background:none;font:inherit;cursor:pointer}
 @media(max-width:650px){.admin-notification{align-items:flex-start;flex-direction:column}.admin-notification-actions{width:100%}}
+
+.admin-notification-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:#a75f68;color:#fff;font-size:9px;font-weight:700}
