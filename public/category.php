@@ -221,5 +221,5 @@ $filterActive = $search !== '' || $selectedChildId !== null || $inStockOnly || $
     <?php endif; ?>
 </main>
 <footer><span><?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></span><span>Beauty · Fashion · Accessories · Home</span></footer>
-</body>
+<script src="assets/js/app.js" defer></script></body>
 </html>
