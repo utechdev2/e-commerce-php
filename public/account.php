@@ -30,6 +30,12 @@ if (!$customer) {
 $_SESSION['customer_user']['first_name'] = $customer['first_name'];
 $_SESSION['customer_user']['last_name'] = $customer['last_name'];
 
+$orderQuery = $pdo->prepare(
+    'SELECT order_number, grand_total, currency, status, placed_at FROM orders WHERE user_id = :user_id ORDER BY placed_at DESC LIMIT 10'
+);
+$orderQuery->execute(['user_id' => $customer['id']]);
+$orders = $orderQuery->fetchAll();
+
 function account_e(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -61,7 +67,21 @@ function account_e(string $value): string
             <div><dt>Phone number</dt><dd><?= account_e($customer['phone'] ?: 'Not added yet') ?></dd></div>
             <div><dt>Member since</dt><dd><?= account_e(date('F Y', strtotime((string) $customer['created_at']))) ?></dd></div>
         </dl>
-        <p class="account-note">Order history and saved delivery addresses will appear here as those features are added.</p>
+        <div class="account-order-history">
+            <div class="account-panel-heading"><div><p class="eyebrow">YOUR PURCHASES</p><h2>Recent orders</h2></div></div>
+            <?php if (!$orders): ?>
+                <p class="account-note">You haven’t placed an order yet. Your purchases will appear here.</p>
+            <?php else: ?>
+                <div class="account-order-list">
+                    <?php foreach ($orders as $order): ?>
+                        <div class="account-order-row">
+                            <div><strong><?= account_e($order['order_number']) ?></strong><span><?= account_e(date('d M Y', strtotime($order['placed_at']))) ?></span></div>
+                            <div><strong>GH₵ <?= number_format((float) $order['grand_total'], 2) ?></strong><span class="account-order-status"><?= account_e(ucfirst($order['status'])) ?></span></div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
         <div class="account-actions"><a class="primary-action" href="index.php#departments">Continue shopping <span>↗</span></a><form method="post" action="logout.php"><input type="hidden" name="_csrf" value="<?= account_e(Security::csrfToken()) ?>"><button class="account-logout" type="submit">Sign out</button></form></div>
     </section>
 </main>
