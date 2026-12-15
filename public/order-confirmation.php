@@ -89,5 +89,5 @@ function confirmation_e(string $value): string
     <?php if ($guestTrackingUrl !== ''): ?><p class="guest-tracking-note">Keep this secure tracking link. You can use it later without creating an account. Anyone with the link can view this order, so do not share it publicly.</p><?php endif; ?>
 </main>
 <footer><span><?= confirmation_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
-</body>
+<script src="assets/js/app.js" defer></script></body>
 </html>
