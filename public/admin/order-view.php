@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/_init.php';
 
-use App\\Core\\Security;
+use App\Core\Security;
 
 $user = Security::requireAdmin();
 $orderNumber = trim((string) ($_GET['order'] ?? ''));
@@ -27,28 +27,104 @@ unset($_SESSION['admin_order_notice']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Security::requireCsrf();
-    $targetStatus = strtolower(trim((string) ($_POST['status'] ?? '')));
-    $error = null;
+    $action = (string) ($_POST['action'] ?? 'order_status');
 
     try {
+        if ($action === 'payment_status') {
+            $paymentId = filter_var($_POST['payment_id'] ?? null, FILTER_VALIDATE_INT);
+            $targetPaymentStatus = strtolower(trim((string) ($_POST['payment_status'] ?? '')));
+            if (!$paymentId || !in_array($targetPaymentStatus, ['successful', 'cancelled', 'refunded'], true)) {
+                throw new DomainException('Choose a valid payment action.');
+            }
+
+            $pdo->beginTransaction();
+            $lockPayment = $pdo->prepare(
+                'SELECT p.id, p.status, p.provider
+                 FROM payments p
+                 INNER JOIN orders o ON o.id = p.order_id
+                 WHERE p.id = :payment_id AND o.order_number = :order_number
+                 FOR UPDATE'
+            );
+            $lockPayment->execute(['payment_id' => $paymentId, 'order_number' => $orderNumber]);
+            $payment = $lockPayment->fetch();
+            if (!$payment) {
+                throw new RuntimeException('Payment record not found.');
+            }
+
+            $currentPaymentStatus = (string) $payment['status'];
+            $paymentTransitions = [
+                'pending' => ['successful', 'cancelled'],
+                'successful' => ['refunded'],
+                'failed' => [],
+                'cancelled' => [],
+                'refunded' => [],
+            ];
+            if (!in_array($targetPaymentStatus, $paymentTransitions[$currentPaymentStatus] ?? [], true)) {
+                throw new DomainException('That payment status change is not allowed.');
+            }
+
+            $updatePayment = $pdo->prepare(
+                'UPDATE payments
+                 SET status = :status,
+                     paid_at = CASE
+                         WHEN :paid_status = "successful" THEN COALESCE(paid_at, CURRENT_TIMESTAMP)
+                         ELSE paid_at
+                     END
+                 WHERE id = :id'
+            );
+            $updatePayment->execute([
+                'status' => $targetPaymentStatus,
+                'paid_status' => $targetPaymentStatus,
+                'id' => $paymentId,
+            ]);
+            $pdo->commit();
+            $_SESSION['admin_order_notice'] = 'Payment marked ' . ucfirst($targetPaymentStatus) . '.';
+            header('Location: order-view.php?order=' . urlencode($orderNumber));
+            exit;
+        }
+
+        if ($action === 'delivery_details') {
+            $provider = trim((string) ($_POST['delivery_provider'] ?? ''));
+            $tracking = trim((string) ($_POST['tracking_reference'] ?? ''));
+            if (mb_strlen($provider) > 120 || mb_strlen($tracking) > 120) {
+                throw new DomainException('Delivery provider and tracking reference must be 120 characters or fewer.');
+            }
+            $deliveryUpdate = $pdo->prepare(
+                'UPDATE orders
+                 SET delivery_provider = :provider,
+                     tracking_reference = :tracking
+                 WHERE order_number = :order_number'
+            );
+            $deliveryUpdate->execute([
+                'provider' => $provider !== '' ? $provider : null,
+                'tracking' => $tracking !== '' ? $tracking : null,
+                'order_number' => $orderNumber,
+            ]);
+            $_SESSION['admin_order_notice'] = 'Delivery details saved.';
+            header('Location: order-view.php?order=' . urlencode($orderNumber));
+            exit;
+        }
+
+        if ($action !== 'order_status') {
+            throw new DomainException('Unknown order action.');
+        }
+
+        $targetStatus = strtolower(trim((string) ($_POST['status'] ?? '')));
         $pdo->beginTransaction();
 
         $lockOrder = $pdo->prepare('SELECT id, status FROM orders WHERE order_number = :order_number FOR UPDATE');
         $lockOrder->execute(['order_number' => $orderNumber]);
         $lockedOrder = $lockOrder->fetch();
-
         if (!$lockedOrder) {
             throw new RuntimeException('This order could not be found.');
         }
 
         $currentStatus = (string) $lockedOrder['status'];
         if (!in_array($targetStatus, $allowedTransitions[$currentStatus] ?? [], true)) {
-            throw new DomainException('That status change is not allowed. Refresh the order and try again.');
+            throw new DomainException('That order status change is not allowed. Refresh the page and try again.');
         }
 
         if ($targetStatus === 'cancelled') {
-            // Checkout deducts stock for tracked products. Restore each surviving
-            // product once, in the same transaction as the status change.
             $stockItems = $pdo->prepare(
                 'SELECT product_id, SUM(quantity) AS quantity
                  FROM order_items
@@ -66,35 +142,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'product_id' => (int) $stockItem['product_id'],
                 ]);
             }
+            $cancelPendingPayments = $pdo->prepare(
+                "UPDATE payments SET status = 'cancelled'
+                 WHERE order_id = :order_id AND status = 'pending'"
+            );
+            $cancelPendingPayments->execute(['order_id' => $lockedOrder['id']]);
         }
 
         $updateOrder = $pdo->prepare(
-            'UPDATE orders SET status = :status WHERE id = :id'
+            'UPDATE orders
+             SET status = :status,
+                 shipped_at = CASE WHEN :shipped_status = "shipped" THEN COALESCE(shipped_at, CURRENT_TIMESTAMP) ELSE shipped_at END,
+                 delivered_at = CASE WHEN :delivered_status = "delivered" THEN COALESCE(delivered_at, CURRENT_TIMESTAMP) ELSE delivered_at END
+             WHERE id = :id'
         );
         $updateOrder->execute([
             'status' => $targetStatus,
+            'shipped_status' => $targetStatus,
+            'delivered_status' => $targetStatus,
             'id' => $lockedOrder['id'],
         ]);
 
         $pdo->commit();
         $_SESSION['admin_order_notice'] = 'Order status updated to ' . ucfirst($targetStatus) . '.'
-            . ($targetStatus === 'cancelled' ? ' Any stock deducted at checkout has been restored.' : '');
+            . ($targetStatus === 'cancelled' ? ' Any stock deducted at checkout has been restored and pending payments cancelled.' : '');
         header('Location: order-view.php?order=' . urlencode($orderNumber));
         exit;
     } catch (DomainException|RuntimeException $exception) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        $error = $exception->getMessage();
+        $notice = ['type' => 'error', 'message' => $exception->getMessage()];
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        error_log('Order status update failed: ' . $exception->getMessage());
-        $error = 'The order could not be updated. Please try again.';
+        error_log('Order administration update failed: ' . $exception->getMessage());
+        $notice = ['type' => 'error', 'message' => 'The change could not be saved. Please try again.'];
     }
-
-    $notice = ['type' => 'error', 'message' => $error];
 }
 
 $statement = $pdo->prepare('SELECT * FROM orders WHERE order_number = :order_number LIMIT 1');
@@ -109,7 +194,7 @@ $itemQuery = $pdo->prepare('SELECT product_name, sku, unit_price, quantity, line
 $itemQuery->execute(['order_id' => $order['id']]);
 $items = $itemQuery->fetchAll();
 
-$paymentQuery = $pdo->prepare('SELECT provider, amount, currency, status, created_at FROM payments WHERE order_id = :order_id ORDER BY id DESC');
+$paymentQuery = $pdo->prepare('SELECT id, provider, amount, currency, status, created_at, paid_at FROM payments WHERE order_id = :order_id ORDER BY id DESC');
 $paymentQuery->execute(['order_id' => $order['id']]);
 $payments = $paymentQuery->fetchAll();
 $address = json_decode((string) $order['shipping_address'], true) ?: [];
@@ -140,9 +225,9 @@ admin_header('Order ' . $order['order_number'], $user);
             <p class="admin-eyebrow">ORDER WORKFLOW</p>
             <h3><?= admin_e(ucfirst($order['status'])) ?></h3>
             <?php if ($order['status'] === 'cancelled'): ?>
-                <p>This order is cancelled. Its available product stock was restored when it was cancelled.</p>
+                <p>This order is cancelled. Any inventory deducted at checkout has been restored.</p>
             <?php elseif ($order['status'] === 'delivered' || $order['status'] === 'refunded'): ?>
-                <p>This order has reached a final status. No further status changes are available.</p>
+                <p>This order has reached a final status. No further order-status changes are available.</p>
             <?php else: ?>
                 <p>Move this order to the next stage when the action has actually been completed.</p>
             <?php endif; ?>
@@ -150,6 +235,7 @@ admin_header('Order ' . $order['order_number'], $user);
         <?php if ($nextStatuses): ?>
             <form method="post" class="order-status-form" onsubmit="return confirm('Update this order status?');">
                 <input type="hidden" name="_csrf" value="<?= admin_e(Security::csrfToken()) ?>">
+                <input type="hidden" name="action" value="order_status">
                 <label for="order-status">New status</label>
                 <select id="order-status" name="status" required>
                     <?php foreach ($nextStatuses as $status): ?>
@@ -175,12 +261,36 @@ admin_header('Order ' . $order['order_number'], $user);
                 <?= admin_e($address['country'] ?? 'Ghana') ?></p>
             <?php if (!empty($order['customer_note'])): ?><p class="admin-eyebrow">CUSTOMER NOTE</p><p><?= nl2br(admin_e($order['customer_note'])) ?></p><?php endif; ?>
         </section>
+
         <section class="order-detail-card">
-            <p class="admin-eyebrow">PAYMENT</p>
+            <p class="admin-eyebrow">PAYMENT MANAGEMENT</p>
             <?php if (!$payments): ?><p>No payment record.</p><?php else: ?>
                 <?php foreach ($payments as $payment): ?>
-                    <p><strong><?= admin_e(ucwords(str_replace('_', ' ', $payment['provider']))) ?></strong><br>
-                    <?= admin_e(ucfirst($payment['status'])) ?> · <?= admin_e($payment['currency']) ?> <?= number_format((float) $payment['amount'], 2) ?></p>
+                    <div class="payment-admin-row">
+                        <p><strong><?= admin_e(ucwords(str_replace('_', ' ', $payment['provider']))) ?></strong><br>
+                        <?= admin_e(ucfirst($payment['status'])) ?> · <?= admin_e($payment['currency']) ?> <?= number_format((float) $payment['amount'], 2) ?>
+                        <?php if (!empty($payment['paid_at'])): ?><br><span class="table-subtext">Paid <?= admin_e(date('d M Y H:i', strtotime($payment['paid_at']))) ?></span><?php endif; ?></p>
+                        <?php
+                        $paymentActions = [
+                            'pending' => ['successful' => 'Mark received', 'cancelled' => 'Cancel payment'],
+                            'successful' => ['refunded' => 'Mark refunded'],
+                        ];
+                        $availablePaymentActions = $paymentActions[$payment['status']] ?? [];
+                        ?>
+                        <?php if ($availablePaymentActions): ?>
+                            <form method="post" class="payment-action-form" onsubmit="return confirm('Confirm this payment update?');">
+                                <input type="hidden" name="_csrf" value="<?= admin_e(Security::csrfToken()) ?>">
+                                <input type="hidden" name="action" value="payment_status">
+                                <input type="hidden" name="payment_id" value="<?= (int) $payment['id'] ?>">
+                                <select name="payment_status" aria-label="Payment action">
+                                    <?php foreach ($availablePaymentActions as $paymentValue => $paymentLabel): ?>
+                                        <option value="<?= admin_e($paymentValue) ?>"><?= admin_e($paymentLabel) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button class="admin-button secondary" type="submit">Save payment</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
                 <?php endforeach; ?>
             <?php endif; ?>
             <p class="admin-eyebrow">ORDER TOTALS</p>
@@ -189,16 +299,40 @@ admin_header('Order ' . $order['order_number'], $user);
             <strong>Total: GH₵ <?= number_format((float) $order['grand_total'], 2) ?></strong></p>
         </section>
     </div>
-    <div class="table-wrap">
-        <table><thead><tr><th>Product</th><th>SKU</th><th>Unit price</th><th>Quantity</th><th>Line total</th></tr></thead><tbody>
-        <?php foreach ($items as $item): ?><tr>
-            <td><?= admin_e($item['product_name']) ?></td>
-            <td><?= admin_e($item['sku']) ?></td>
-            <td>GH₵ <?= number_format((float) $item['unit_price'], 2) ?></td>
-            <td><?= (int) $item['quantity'] ?></td>
-            <td>GH₵ <?= number_format((float) $item['line_total'], 2) ?></td>
-        </tr><?php endforeach; ?>
-        </tbody></table>
-    </div>
+
+    <section class="admin-panel delivery-admin-panel">
+        <div class="panel-heading"><div><p class="admin-eyebrow">FULFILMENT</p><h2>Delivery tracking</h2></div></div>
+        <p class="field-help">Add the delivery company and tracking reference when you arrange dispatch. The shipped and delivered dates are recorded automatically when the order status changes.</p>
+        <form method="post" class="delivery-details-form">
+            <input type="hidden" name="_csrf" value="<?= admin_e(Security::csrfToken()) ?>">
+            <input type="hidden" name="action" value="delivery_details">
+            <label>Delivery company / method
+                <input type="text" name="delivery_provider" maxlength="120" value="<?= admin_e($order['delivery_provider'] ?? '') ?>" placeholder="e.g. Local dispatch rider">
+            </label>
+            <label>Tracking reference
+                <input type="text" name="tracking_reference" maxlength="120" value="<?= admin_e($order['tracking_reference'] ?? '') ?>" placeholder="Enter tracking code (if available)">
+            </label>
+            <button class="admin-button" type="submit">Save delivery details</button>
+        </form>
+        <div class="delivery-timestamps">
+            <span>Shipped: <strong><?= !empty($order['shipped_at']) ? admin_e(date('d M Y H:i', strtotime($order['shipped_at']))) : 'Not yet shipped' ?></strong></span>
+            <span>Delivered: <strong><?= !empty($order['delivered_at']) ? admin_e(date('d M Y H:i', strtotime($order['delivered_at']))) : 'Not yet delivered' ?></strong></span>
+        </div>
+    </section>
+
+    <section class="admin-panel">
+        <div class="panel-heading"><div><p class="admin-eyebrow">ORDER CONTENTS</p><h2>Items purchased</h2></div></div>
+        <div class="table-wrap">
+            <table><thead><tr><th>Product</th><th>SKU</th><th>Unit price</th><th>Quantity</th><th>Line total</th></tr></thead><tbody>
+            <?php foreach ($items as $item): ?><tr>
+                <td><?= admin_e($item['product_name']) ?></td>
+                <td><?= admin_e($item['sku']) ?></td>
+                <td>GH₵ <?= number_format((float) $item['unit_price'], 2) ?></td>
+                <td><?= (int) $item['quantity'] ?></td>
+                <td>GH₵ <?= number_format((float) $item['line_total'], 2) ?></td>
+            </tr><?php endforeach; ?>
+            </tbody></table>
+        </div>
+    </section>
 </section>
 <?php admin_footer(); ?>
