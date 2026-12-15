@@ -7,4 +7,4 @@ The homepage department cards use photographs from Unsplash. Both images are mar
 
 The images are loaded from the Unsplash CDN. If the image URLs are changed later, update this file as well.
 
-- **Homepage hero:** Ola Szkołda, “Young woman in black romper and socks on white background” — https://unsplash.com/photos/young-woman-in-black-romper-and-socks-on-white-background-ThZwoUcVQM4
+- **Homepage hero:** Sammy Swae, “A woman in a white tank top and jeans” — https://unsplash.com/photos/a-woman-in-a-white-tank-top-and-jeans-756B97YcEIY
