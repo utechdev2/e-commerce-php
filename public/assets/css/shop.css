@@ -191,3 +191,6 @@
  .tracking-actions .primary-action{justify-content:space-between}
  .tracking-actions>a{text-align:center}
 }
+
+
+.guest-tracking-note{max-width:620px;margin:18px auto 0;padding:14px 18px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);font-size:10px;line-height:1.8;color:var(--muted);text-align:center}
