@@ -1,50 +1,73 @@
 # Order email notifications
 
-The application uses PHPMailer over authenticated SMTP. Email is disabled by default, so local checkout and order management continue to work until a mail provider is configured.
+The application uses PHPMailer over authenticated SMTP. Emails use a branded responsive HTML layout with a plain-text alternative. A persistent database outbox records delivery history and retries temporary failures.
 
-## 1. Install PHP dependencies
+## 1. Install dependencies
 
-From the repository root, run:
-
-```bash
-composer install
-```
-
-This installs PHPMailer into `vendor/`. Do not commit the `vendor/` directory.
+From the repository root run `composer install`.
 
 ## 2. Configure SMTP locally
 
-Open your local `config/config.php` (not the example file committed to Git) and add or update the `mail` section:
+Add the provider settings to local `config/config.php` (never commit this file):
 
 ```php
 'mail' => [
     'enabled' => true,
-    'host' => 'smtp.your-provider.com',
+    'host' => 'smtp-relay.brevo.com',
     'port' => 587,
     'encryption' => 'tls',
     'auth' => true,
-    'username' => 'your-smtp-username',
-    'password' => 'your-smtp-password',
-    'from_email' => 'orders@your-domain.com',
-    'from_name' => 'Your Store Name',
-    'reply_to' => 'support@your-domain.com',
+    'username' => 'your-brevo-smtp-login',
+    'password' => 'your-brevo-smtp-key',
+    'from_email' => 'your-verified-sender@example.com',
+    'from_name' => 'Everyday Store',
+    'reply_to' => 'your-support-address@example.com',
+    'max_attempts' => 5,
 ],
 ```
 
-Use the SMTP hostname, port, encryption method and credentials supplied by your email provider. Port 587 commonly uses STARTTLS; port 465 commonly uses SSL. Do not assume these values—follow the provider's instructions.
+Keep SMTP credentials out of source control, screenshots and support messages. Use hosting secrets/environment variables in production.
 
-Keep `config/config.php` out of Git. Never put SMTP credentials in source files, screenshots, commits or public issue reports. For production, use the hosting platform's secret/environment-variable facility where available.
+## 3. Apply the database migration
 
-## 3. What customers receive
+After pulling the update, select the `ecommerce_php` database in phpMyAdmin, choose **Import**, and import `database/migrations/20261215_email_notifications.sql`. Run it once. It creates `email_notifications`, the persistent outbox and delivery history table. Message bodies are cleared after successful delivery; queued messages retain their bodies so retries can send the same notification.
 
-- **Order received:** sent after the order and payment record have been committed. Guest orders include their private tracking URL.
-- **Order confirmed / processing / dispatched / delivered / cancelled:** sent after an administrator successfully changes the order status.
-- Dispatched emails include the saved delivery method and tracking reference when present.
+## 4. Delivery and retries
 
-A failed email does not roll back an order or prevent an administrator from changing its status. Failures are written to the PHP error log. The application does not yet provide a delivery dashboard, automatic retries or a permanent email history.
+- Checkout and order-status changes commit first; email failures never roll back an order.
+- Each notification has a unique event key to prevent duplicate queue records for the same order event.
+- The first delivery attempt runs immediately after the order/status transaction.
+- Failed sends are automatically rescheduled with increasing delays, up to five attempts by default.
+- After the retry limit, a message is marked failed and an administrator can retry it from **Admin → Email history**.
+- The worker recovers stale processing records if PHP stops during delivery.
 
-## 4. Local testing
+Add `'max_attempts' => 5` to the local mail configuration if you want to override the default (allowed range 1–10).
 
-After installing dependencies and configuring a real SMTP mailbox, place a low-value test order using an email address you control. Confirm the order-received email arrives, then use the admin order page to move it through the workflow and verify the status emails.
+## 5. Schedule the retry worker
 
-Do not enable email with placeholder SMTP values. SMTP delivery from a local XAMPP machine depends on outbound network access and the provider's authentication/security requirements.
+Manual run from the project root:
+
+```bash
+php scripts/process-email-queue.php
+```
+
+For local Windows development, create a Windows Task Scheduler task that runs every minute:
+- Program: `C:\xampp\php\php.exe`
+- Arguments: `C:\xampp\htdocs\e-commerce-php\scripts\process-email-queue.php`
+- Start in: `C:\xampp\htdocs\e-commerce-php`
+
+For production, schedule the same CLI script every minute using cron or the hosting platform scheduler. The script is CLI-only.
+
+## 6. Admin monitoring
+
+Open **Admin → Email history** to review queued, processing, sent and failed notifications, attempt counts and errors. The page shows the latest 200 notifications and allows failed messages to be retried. “Sent” means accepted by SMTP, not guaranteed inbox placement.
+
+## 7. Test checklist
+
+1. Apply the migration.
+2. Place a test order and check the branded confirmation email.
+3. Move it through confirmed, processing, shipped and delivered; verify each message appears in Email history.
+4. Test a temporary SMTP failure using an incorrect key in local config only, then restore the valid key. Verify the failed notification remains queued for retry.
+5. Run the worker after a retry is due or use the admin Retry action on a failed record.
+
+Never commit `config/config.php`, SMTP keys or `vendor/`.
