@@ -70,3 +70,48 @@ footer{padding:25px 7.2%;border-top:1px solid var(--line);display:flex;justify-c
 .empty-catalogue .primary-action{margin-top:24px}
 @media(max-width:900px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.catalogue{padding:25px 5% 70px}.catalogue-heading{padding:60px 8px 40px}.catalogue-toolbar span:last-child{display:none}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}.product-info h2{font-size:15px}.subcategory-list{justify-content:flex-start}}
+
+
+/* Softer, more rounded visual language */
+:root{
+  --radius-xs:10px;
+  --radius-sm:14px;
+  --radius-md:20px;
+  --radius-lg:28px;
+  --radius-xl:36px;
+  --radius-pill:999px;
+}
+.site-header{border-radius:0 0 var(--radius-lg) var(--radius-lg);margin:0 1.2%;width:97.6%;padding-left:6.5%;padding-right:6.5%}
+.header-action,.primary-action,.subcategory-list a{border-radius:var(--radius-pill)}
+.hero{margin:14px 1.2% 0;border-radius:var(--radius-xl)}
+.hero:after{border-radius:48% 48% var(--radius-xl) var(--radius-xl)}
+.department-card{border-radius:var(--radius-lg)}
+.departments{border-radius:var(--radius-xl);margin:14px 1.2%}
+.catalogue{border-radius:var(--radius-xl);margin:14px 1.2%}
+.product-image{border-radius:var(--radius-md)}
+.stock-label{border-radius:var(--radius-pill)}
+.empty-catalogue{border-radius:var(--radius-lg)}
+.product-card{overflow:hidden;border-radius:var(--radius-md)}
+.product-info{padding:14px 12px 16px}
+button,input,select,textarea{font:inherit}
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  background:var(--panel);
+  padding:14px 16px;
+  outline:none;
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 4px rgba(167,95,104,.12);
+}
+button,.button,.form-submit,.auth-submit{
+  border-radius:var(--radius-pill);
+}
+@media(max-width:700px){
+  .site-header{width:calc(100% - 16px);margin:0 8px;border-radius:0 0 20px 20px}
+  .hero,.departments,.catalogue{margin:10px 8px;border-radius:24px}
+  .department-card{border-radius:22px}
+  .product-image{border-radius:16px}
+}
