@@ -72,3 +72,18 @@
 .order-status-form select{min-width:150px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-pill);background:white;color:var(--ink)}
 .order-notice{padding:13px 16px;margin:0 0 16px;border:1px solid #d9e6d9;border-radius:var(--radius-sm);background:#eff6ef;color:#365c3b;font-size:11px}
 @media(max-width:760px){.order-status-panel{align-items:stretch;flex-direction:column}.order-status-form{align-items:stretch;flex-direction:column}.order-status-form select,.order-status-form .admin-button{width:100%}}
+
+
+/* Payment and delivery administration */
+.payment-admin-row{padding:13px 0;border-bottom:1px solid var(--line)}
+.payment-admin-row:last-of-type{border-bottom:0}
+.payment-admin-row p{margin:0 0 9px}
+.payment-action-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.payment-action-form select,.delivery-details-form input{padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-pill);background:#fff;color:var(--ink)}
+.delivery-admin-panel{margin-top:18px}
+.delivery-details-form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;margin-top:18px}
+.delivery-details-form label{display:grid;gap:7px;font-size:10px;font-weight:700;color:var(--muted)}
+.delivery-details-form input{width:100%;border-radius:var(--radius-sm)}
+.delivery-timestamps{display:flex;gap:25px;flex-wrap:wrap;margin-top:18px;padding-top:15px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+.delivery-timestamps strong{color:var(--ink);font-weight:600}
+@media(max-width:850px){.delivery-details-form{grid-template-columns:1fr}.delivery-details-form .admin-button{width:100%}}
