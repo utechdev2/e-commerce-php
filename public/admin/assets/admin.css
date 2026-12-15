@@ -87,3 +87,16 @@
 .delivery-timestamps{display:flex;gap:25px;flex-wrap:wrap;margin-top:18px;padding-top:15px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
 .delivery-timestamps strong{color:var(--ink);font-weight:600}
 @media(max-width:850px){.delivery-details-form{grid-template-columns:1fr}.delivery-details-form .admin-button{width:100%}}
+
+
+.admin-notification-list{display:grid}
+.admin-notification{display:flex;justify-content:space-between;gap:18px;padding:17px 5px;border-bottom:1px solid var(--line)}
+.admin-notification:last-child{border-bottom:0}
+.admin-notification.is-unread{background:#fcf8f7;margin:0 -10px;padding:17px 15px;border-radius:12px}
+.admin-notification strong{font-size:12px}
+.admin-notification p{font-size:11px;line-height:1.6;color:var(--muted);margin:6px 0}
+.admin-notification small{font-size:9px;color:#918a83}
+.admin-notification-actions{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.admin-notification-actions form{margin:0}
+.admin-notification-actions button{border:0;background:none;font:inherit;cursor:pointer}
+@media(max-width:650px){.admin-notification{align-items:flex-start;flex-direction:column}.admin-notification-actions{width:100%}}
