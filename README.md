@@ -1,6 +1,6 @@
 # E-Commerce PHP
 
-A multi-category online store built with PHP, MariaDB and Apache through XAMPP. The first departments are **Beauty & Cosmetics** and **Fashion & Clothing**, with a data-driven category system that can grow into other product areas.
+A multi-category online store built with PHP, MariaDB and Apache through XAMPP. The store currently includes four departments: **Beauty & Cosmetics**, **Fashion & Clothing**, **Bags & Accessories**, and **Home & Living**. Its data-driven category system supports further departments without rebuilding the storefront.
 
 ## Technology
 
@@ -26,7 +26,7 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 2. Start **Apache** and **MySQL** from the XAMPP Control Panel.
 3. Open phpMyAdmin and create a database named `ecommerce_php` using `utf8mb4_unicode_ci`.
 4. Import `database/schema.sql` into that database.
-5. Import `database/seed.sql` to create the initial Beauty & Cosmetics and Fashion & Clothing departments.
+5. Import `database/seed.sql` to create the four departments and their starter subcategories.
 6. Copy `config/config.example.php` to `config/config.php`.
 7. Update the database username/password and `base_url` in `config/config.php`. The default XAMPP database user is commonly `root` with an empty password on a local development installation.
 8. Visit `http://localhost/e-commerce-php/public/`.
