@@ -60,7 +60,7 @@ final class EmailNotificationQueue {
         }
         $final=$attempt >= (int)$row['max_attempts'];
         $delay=min(240,2 ** min($attempt,7));
-        $u=$this->pdo->prepare("UPDATE email_notifications SET status=:status,locked_at=NULL,last_error=:error,undefined'.$delay.' MINUTE) WHERE id=:id");
+        $u=$this->pdo->prepare("UPDATE email_notifications SET status=:status,locked_at=NULL,last_error=:error,next_attempt_at=DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ".$delay." MINUTE) WHERE id=:id");
         $u->execute(['status'=>$final?'failed':'queued','error'=>'SMTP delivery failed. Check the PHP error log and SMTP configuration.','id'=>$id]);
         return false;
     }
