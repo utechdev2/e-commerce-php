@@ -70,4 +70,4 @@ See `docs/ADMIN-SETUP.md` for the administrator and product-management walkthrou
 
 See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
 
-See `docs/ORDER-EMAIL-SETUP.md` to install PHPMailer and configure customer order emails through SMTP.
+See `docs/ORDER-EMAIL-SETUP.md` to configure branded customer emails, apply the email outbox migration, schedule retries and monitor delivery history.
