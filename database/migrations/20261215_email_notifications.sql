@@ -1,0 +1,25 @@
+-- Persistent email outbox and delivery history. Run once against ecommerce_php.
+CREATE TABLE IF NOT EXISTS email_notifications (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT UNSIGNED NULL,
+    event_key VARCHAR(190) NOT NULL,
+    recipient VARCHAR(190) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    html_body MEDIUMTEXT NOT NULL,
+    text_body MEDIUMTEXT NOT NULL,
+    status ENUM('queued','processing','sent','failed') NOT NULL DEFAULT 'queued',
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    max_attempts TINYINT UNSIGNED NOT NULL DEFAULT 5,
+    next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    locked_at DATETIME NULL,
+    last_attempt_at DATETIME NULL,
+    sent_at DATETIME NULL,
+    last_error TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_email_notifications_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
+    UNIQUE KEY uq_email_notifications_event (event_key),
+    INDEX idx_email_notifications_queue (status,next_attempt_at,id),
+    INDEX idx_email_notifications_order (order_id,created_at),
+    INDEX idx_email_notifications_recipient (recipient,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
