@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS orders (
     tracking_reference VARCHAR(120) NULL,
     shipped_at DATETIME NULL,
     delivered_at DATETIME NULL,
+    tracking_access_token_hash CHAR(64) NULL,
     customer_note TEXT NULL,
     placed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
