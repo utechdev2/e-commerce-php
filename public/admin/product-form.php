@@ -24,6 +24,8 @@ if ($id) {
     $product = $existing;
 }
 $categories = $pdo->query('SELECT id, name FROM categories WHERE is_active = 1 ORDER BY name')->fetchAll();
+$variants = [];
+if ($id) { $variantQuery = $pdo->prepare('SELECT id, sku, option_values, price_adjustment, stock_quantity, is_active FROM product_variants WHERE product_id = :id ORDER BY id'); $variantQuery->execute(['id' => $id]); $variants = $variantQuery->fetchAll(); }
 $imageStmt = $id ? $pdo->prepare('SELECT image_path, alt_text FROM product_images WHERE product_id = :id ORDER BY is_primary DESC, sort_order') : null;
 $images = [];
 if ($imageStmt) {
@@ -55,6 +57,32 @@ admin_header($id ? 'Edit product' : 'Add product', $user);
             <label>Stock quantity<input type="number" name="stock_quantity" min="0" step="1" value="<?= admin_e($product['stock_quantity']) ?>"></label>
             <label class="check-label"><input type="checkbox" name="track_inventory" value="1" <?= (int) $product['track_inventory'] === 1 ? 'checked' : '' ?>> Track inventory for this product</label>
             <label class="check-label"><input type="checkbox" name="is_featured" value="1" <?= (int) $product['is_featured'] === 1 ? 'checked' : '' ?>> Feature this product on the storefront</label>
+            <h2>Product variants</h2>
+            <p class="field-help">Add sizes, colours or other options. Enter option values as <strong>Size=Medium, Colour=Black</strong>. Each variant has its own SKU, price adjustment and stock.</p>
+            <div id="variant-rows">
+                <?php foreach ($variants as $variant): $optionPairs = json_decode((string) $variant['option_values'], true) ?: []; $optionText = []; foreach ($optionPairs as $key => $value) $optionText[] = $key . '=' . $value; ?>
+                <div class="variant-edit-row">
+                    <input type="hidden" name="variant_id[]" value="<?= (int) $variant['id'] ?>">
+                    <label>Variant SKU<input name="variant_sku[]" maxlength="80" value="<?= admin_e($variant['sku']) ?>" required></label>
+                    <label>Options<input name="variant_options[]" value="<?= admin_e(implode(', ', $optionText)) ?>" placeholder="Size=Medium, Colour=Black" required></label>
+                    <div class="two-fields"><label>Price adjustment (GH₵)<input type="number" name="variant_price_adjustment[]" step="0.01" value="<?= admin_e($variant['price_adjustment']) ?>"></label><label>Stock<input type="number" name="variant_stock[]" min="0" step="1" value="<?= (int) $variant['stock_quantity'] ?>"></label></div>
+                    <label class="check-label"><input type="checkbox" name="variant_active[<?= (int) $variant['id'] ?>]" value="1" <?= (int) $variant['is_active'] === 1 ? 'checked' : '' ?>> Active</label>
+                    <button type="button" class="variant-remove" onclick="this.closest('.variant-edit-row').remove()">Remove variant</button>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" class="admin-button secondary" id="add-variant">Add a variant</button>
+            <template id="variant-template"><div class="variant-edit-row">
+                <input type="hidden" name="variant_id[]" value="0">
+                <label>Variant SKU<input name="variant_sku[]" maxlength="80" required></label>
+                <label>Options<input name="variant_options[]" placeholder="Size=Medium, Colour=Black" required></label>
+                <div class="two-fields"><label>Price adjustment (GH₵)<input type="number" name="variant_price_adjustment[]" step="0.01" value="0"></label><label>Stock<input type="number" name="variant_stock[]" min="0" step="1" value="0"></label></div>
+                <label class="check-label"><input type="checkbox" name="variant_active_new[]" value="1" checked> Active</label>
+                <button type="button" class="variant-remove" onclick="this.closest('.variant-edit-row').remove()">Remove variant</button>
+            </div></template>
+            <script>
+            document.getElementById('add-variant').addEventListener('click',()=>document.getElementById('variant-rows').append(document.getElementById('variant-template').content.cloneNode(true)));
+            </script>
         </section>
         <aside class="form-side">
             <section class="admin-panel">
