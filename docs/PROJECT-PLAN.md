@@ -2,7 +2,7 @@
 
 ## Product direction
 
-Build a production-minded, multi-category online store. The first departments are **Beauty & Cosmetics** and **Fashion & Clothing**. Categories must remain data-driven so new departments can be added from the admin area without code changes.
+Build a production-minded, multi-category online store. The initial departments are **Beauty & Cosmetics**, **Fashion & Clothing**, **Bags & Accessories**, and **Home & Living**. Categories remain data-driven so further departments can be added without changing the storefront code.
 
 The store is intended for real customers and real orders. It must be responsive, accessible, trustworthy, easy to operate, and maintainable.
 
