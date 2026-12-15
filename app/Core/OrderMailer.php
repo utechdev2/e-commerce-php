@@ -16,34 +16,45 @@ final class OrderMailer
     public function buildOrderPlaced(array $order, array $items, ?string $trackingUrl = null): array {
         $number = (string)($order['order_number'] ?? '');
         $name = (string)($order['customer_name'] ?? 'there');
+        $safeName = self::e($name);
         $rows = ''; $plainItems = [];
         foreach ($items as $item) {
-            $qty = (int)($item['quantity'] ?? 0);
+            $qty = max(0, (int)($item['quantity'] ?? 0));
             $product = (string)($item['name'] ?? $item['product_name'] ?? 'Product');
             $amount = isset($item['line_total']) ? (float)$item['line_total'] : (float)($item['line_cents'] ?? 0) / 100;
-            $rows .= '<tr><td style="padding:12px 0;border-bottom:1px solid #eee9e5">'.self::e($product).' <span style="color:#8b8179">× '.$qty.'</span></td><td align="right" style="padding:12px 0;border-bottom:1px solid #eee9e5;white-space:nowrap">GH₵ '.number_format($amount,2).'</td></tr>';
+            $rows .= '<tr><td style="padding:16px 12px 16px 0;border-bottom:1px solid #eee9e5;font-size:13px;line-height:1.5;color:#393431">'.self::e($product).'<div style="padding-top:4px;font-size:11px;color:#938981">Quantity: '.$qty.'</div></td><td align="right" valign="middle" style="padding:16px 0;border-bottom:1px solid #eee9e5;white-space:nowrap;font-size:13px;font-weight:bold;color:#393431">GH₵ '.number_format($amount,2).'</td></tr>';
             $plainItems[] = '- '.$product.' x '.$qty.' — GH₵ '.number_format($amount,2);
         }
+        if ($rows === '') $rows = '<tr><td colspan="2" style="padding:16px 0;color:#827971">Your order details are being prepared.</td></tr>';
         $total = number_format((float)($order['grand_total'] ?? 0),2);
         $url = $trackingUrl ?: ($this->base !== '' ? $this->base.'/account.php' : '');
-        $label = $trackingUrl ? 'Track your order' : 'View your account';
-        $private = $trackingUrl ? '<p style="font-size:12px;color:#8b8179">Keep this tracking link private. Anyone who has it can view this order.</p>' : '';
-        $body = '<p class="eyebrow">ORDER RECEIVED</p><h1>Thank you, '.self::e($name).'.</h1><p>We have received your order and will contact you to confirm delivery arrangements.</p>'
-            .$this->reference($number).'<h2>Your items</h2><table role="presentation" width="100%" cellspacing="0">'.$rows.'</table>'
-            .'<p style="text-align:right;font-size:17px;font-weight:bold;color:#292725">Total: GH₵ '.$total.'</p><p class="muted">Payment method: Cash on delivery</p>'
-            .$this->button($url,$label).$private;
-        $text = "Hello {$name},\n\nWe received your order {$number}.\n\nItems:\n".implode("\n",$plainItems)."\n\nTotal: GH₵ {$total}\nPayment: Cash on delivery\n";
+        $label = $trackingUrl ? 'TRACK MY ORDER' : 'VIEW MY ACCOUNT';
+        $private = $trackingUrl ? '<p class="muted" style="margin-top:18px">Your tracking link is private. Please do not forward or share it with anyone.</p>' : '';
+        $body = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="padding:0 0 22px">'
+            .'<div style="display:inline-block;padding:7px 11px;background:#f7eeee;border:1px solid #f0dfe1;border-radius:30px;color:#9e626b;font-size:9px;font-weight:bold;letter-spacing:1.5px">✓ &nbsp; ORDER RECEIVED</div>'
+            .'<h1 class="email-title" style="font-family:Georgia,Times New Roman,serif;font-size:34px;line-height:1.18;font-weight:normal;color:#292725;margin:18px 0 12px">A lovely choice, '.$safeName.'.</h1>'
+            .'<p style="font-size:14px;line-height:1.8;color:#706861;margin:0">Your order is safely with us. We are getting everything in place and will keep you updated as it moves along.</p>'
+            .'</td></tr></table>'
+            .$this->reference($number)
+            .'<h2 style="margin:30px 0 12px;font-size:15px;letter-spacing:.2px">A little recap</h2>'
+            .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">'.$rows.'</table>'
+            .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px"><tr><td style="padding:9px 0;color:#827971;font-size:12px">Payment</td><td align="right" style="padding:9px 0;color:#393431;font-size:12px">Cash on delivery</td></tr><tr><td style="padding:14px 0;border-top:1px solid #e9e3de;font-size:14px;font-weight:bold;color:#292725">Order total</td><td align="right" style="padding:14px 0;border-top:1px solid #e9e3de;font-family:Georgia,Times New Roman,serif;font-size:21px;color:#9e626b">GH₵ '.$total.'</td></tr></table>'
+            .'<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 10px"><tr><td bgcolor="#a75f68" style="background:#a75f68;border-radius:5px"><a href="'.self::e($url).'" style="display:inline-block;padding:15px 25px;color:#ffffff;font-size:10px;font-weight:bold;letter-spacing:1.5px;text-decoration:none">'.($url !== '' ? $label : 'ORDER RECEIVED').'</a></td></tr></table>'
+            .($url === '' ? '<p class="muted">We will keep you updated by email as your order progresses.</p>' : '')
+            .$private
+            .'<div style="margin-top:30px;padding:18px 20px;background:#faf8f6;border-left:3px solid #c58b91"><div style="font-family:Georgia,Times New Roman,serif;font-size:16px;color:#393431;margin-bottom:5px">Need a hand?</div><p style="font-size:12px;line-height:1.7;color:#827971;margin:0">Just reply to this email. We are happy to help with any questions about your order.</p></div>';
+        $text = "Hello {$name},\n\nYour order is safely with us. We are getting everything in place and will keep you updated.\n\nOrder: {$number}\n\nItems:\n".implode("\n",$plainItems)."\n\nPayment: Cash on delivery\nOrder total: GH₵ {$total}\n";
         if ($url !== '') $text .= "\n{$label}: {$url}\n";
-        if ($trackingUrl) $text .= "Keep this tracking link private.\n";
-        $text .= "\nThank you,\n{$this->store}";
-        return ['subject'=>'We received your order '.$number,'html'=>$this->layout('Your order is in good hands',$body),'text'=>$text];
+        if ($trackingUrl) $text .= "Your tracking link is private. Please do not share it.\n";
+        $text .= "\nThank you for choosing {$this->store}.";
+        return ['subject'=>'Order received — '.$number,'html'=>$this->layout('Your order is safely with us. Here is your order recap.',$body),'text'=>$text];
     }
     public function buildStatusUpdate(array $order, string $status): ?array {
         $copy = [
-            'confirmed'=>['ORDER CONFIRMED','Your order is confirmed.','We have confirmed your order and will begin preparing it.'],
-            'processing'=>['BEING PREPARED','Your order is being prepared.','Our team is preparing your order. We will let you know when it is dispatched.'],
-            'shipped'=>['ON THE WAY','Your order has been dispatched.','Your order has left us and is on its way to you.'],
-            'delivered'=>['DELIVERED','Your order has been delivered.','Your order has been marked as delivered. Thank you for shopping with us.'],
+            'confirmed'=>['ORDER CONFIRMED','Wonderful news — it is confirmed.','Your order is confirmed. We will begin preparing it.'],
+            'processing'=>['BEING PREPARED','Good things are taking shape.','Our team is carefully preparing your order. We will let you know when it is on its way.'],
+            'shipped'=>['ON THE WAY','Your order is on its way.','Your order has left us and is on its way to you.'],
+            'delivered'=>['DELIVERED','A little something, delivered.','Your order has been marked as delivered. We hope you love it.'],
             'cancelled'=>['ORDER CANCELLED','Your order has been cancelled.','Your order has been cancelled. Please contact our store if you need assistance.'],
         ];
         if (!isset($copy[$status])) return null;
@@ -54,19 +65,27 @@ final class OrderMailer
         if ($status === 'shipped') {
             foreach (['delivery_provider'=>'Delivery method','tracking_reference'=>'Tracking reference'] as $key=>$label) {
                 if (!empty($order[$key])) {
-                    $details .= '<p><strong>'.self::e($label).':</strong> '.self::e((string)$order[$key]).'</p>';
+                    $details .= '<tr><td style="padding:10px 0;color:#827971;font-size:12px">'.$label.'</td><td align="right" style="padding:10px 0;color:#393431;font-size:12px;font-weight:bold">'.self::e((string)$order[$key]).'</td></tr>';
                     $plainDetails .= "\n{$label}: ".$order[$key];
                 }
             }
         }
         $url = !empty($order['user_id']) && $this->base !== '' ? $this->base.'/account.php' : '';
-        $guest = empty($order['user_id']) ? '<p class="muted">For secure guest tracking, use the private tracking link in your original order-received email.</p>' : '';
-        $body = '<p class="eyebrow">'.$eyebrow.'</p><h1>'.$heading.'</h1><p>Hello '.self::e($name).', '.$message.'</p>'.$this->reference($number).$details.$this->button($url,'View your account').$guest;
+        $guest = empty($order['user_id']) ? '<p class="muted" style="margin-top:16px">For secure guest tracking, use the private tracking link in your original order-received email.</p>' : '';
+        $accent = $status === 'cancelled' ? '#9a5a5a' : '#a75f68';
+        $body = '<div style="display:inline-block;padding:7px 11px;background:#f7eeee;border:1px solid #f0dfe1;border-radius:30px;color:'.$accent.';font-size:9px;font-weight:bold;letter-spacing:1.5px">'.self::e($eyebrow).'</div>'
+            .'<h1 class="email-title" style="font-family:Georgia,Times New Roman,serif;font-size:31px;line-height:1.2;font-weight:normal;color:#292725;margin:18px 0 12px">'.self::e($heading).'</h1>'
+            .'<p style="font-size:14px;line-height:1.8;color:#706861">Hello '.self::e($name).', '.self::e($message).'</p>'
+            .$this->reference($number)
+            .($details !== '' ? '<h2 style="margin:26px 0 8px;font-size:14px">Delivery details</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0">'.$details.'</table>' : '')
+            .$this->button($url,'VIEW MY ACCOUNT')
+            .$guest
+            .'<div style="margin-top:28px;padding:17px 19px;background:#faf8f6;border-left:3px solid '.$accent.'"><p style="font-size:12px;line-height:1.7;color:#827971;margin:0">We will continue to keep you informed whenever there is an important update to your order.</p></div>';
         $text = "Hello {$name},\n\n{$message}\n\nOrder: {$number}\nStatus: ".ucfirst($status).$plainDetails;
         if ($url !== '') $text .= "\nView your account: {$url}";
         if (empty($order['user_id'])) $text .= "\nUse the private tracking link in your original order-received email for guest tracking.";
         $text .= "\n\nThank you,\n{$this->store}";
-        return ['subject'=>'Order '.$number.' — '.ucfirst($status),'html'=>$this->layout($heading,$body),'text'=>$text];
+        return ['subject'=>'Order update — '.$number.' — '.ucfirst($status),'html'=>$this->layout($heading,$body),'text'=>$text];
     }
     public function sendMessage(string $to,string $subject,string $html,string $text): bool {
         if (empty($this->mail['enabled']) || !class_exists(PHPMailer::class)) return false;
