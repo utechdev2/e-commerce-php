@@ -23,12 +23,15 @@ $baseUrl = rtrim((string) ($config['app']['base_url'] ?? ''), '/');
 <body>
     <header class="site-header">
         <a class="brand" href="./" aria-label="<?= $appName ?> home"><?= $appName ?></a>
-        <nav aria-label="Main navigation">
+        <nav class="main-nav" id="main-nav" aria-label="Main navigation">
             <a href="#beauty">Beauty</a>
             <a href="#fashion">Fashion</a>
             <a href="#story">Our story</a>
         </nav>
         <a class="header-action" href="#departments">Explore the store</a>
+        <button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
     </header>
 
     <main>
@@ -59,5 +62,33 @@ $baseUrl = rtrim((string) ($config['app']['base_url'] ?? ''), '/');
     </main>
 
     <footer><span><?= $appName ?></span><span>Beauty · Fashion · More to come</span></footer>
+    <script>
+        (() => {
+            const toggle = document.querySelector('.menu-toggle');
+            const nav = document.querySelector('.main-nav');
+            if (!toggle || !nav) return;
+
+            const closeMenu = () => {
+                nav.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.setAttribute('aria-label', 'Open navigation menu');
+            };
+
+            toggle.addEventListener('click', () => {
+                const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+                nav.classList.toggle('is-open', !isOpen);
+                toggle.setAttribute('aria-expanded', String(!isOpen));
+                toggle.setAttribute('aria-label', isOpen ? 'Open navigation menu' : 'Close navigation menu');
+            });
+
+            nav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeMenu();
+            });
+            document.addEventListener('click', event => {
+                if (!nav.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+            });
+        })();
+    </script>
 </body>
 </html>
