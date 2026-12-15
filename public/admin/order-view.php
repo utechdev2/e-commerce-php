@@ -5,6 +5,7 @@ require __DIR__ . '/_init.php';
 
 use App\Core\Security;
 use App\Core\EmailNotificationQueue;
+use App\Core\InAppNotification;
 
 $user = Security::requireAdmin();
 $orderNumber = trim((string) ($_GET['order'] ?? ''));
@@ -177,6 +178,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notificationOrder = $notificationQuery->fetch();
             if ($notificationOrder) {
                 (new EmailNotificationQueue($pdo, $config))->queueStatusUpdate((int) $lockedOrder['id'], $notificationOrder, $targetStatus);
+                $copy = [
+                    'confirmed' => ['Order confirmed', 'Your order ' . $orderNumber . ' has been confirmed.'],
+                    'processing' => ['Order being prepared', 'Your order ' . $orderNumber . ' is being prepared.'],
+                    'shipped' => ['Your order is on its way', 'Your order ' . $orderNumber . ' has been shipped.'],
+                    'delivered' => ['Order delivered', 'Your order ' . $orderNumber . ' has been marked delivered.'],
+                    'cancelled' => ['Order cancelled', 'Your order ' . $orderNumber . ' has been cancelled.'],
+                ];
+                if (isset($copy[$targetStatus])) {
+                    (new InAppNotification($pdo))->customer(
+                        isset($notificationOrder['user_id']) ? (int) $notificationOrder['user_id'] : null,
+                        'order_' . $targetStatus,
+                        $copy[$targetStatus][0],
+                        $copy[$targetStatus][1],
+                        rtrim((string) $config['app']['base_url'], '/') . '/order-tracking.php?order=' . rawurlencode($orderNumber),
+                        (int) $lockedOrder['id']
+                    );
+                }
             }
         }
 
