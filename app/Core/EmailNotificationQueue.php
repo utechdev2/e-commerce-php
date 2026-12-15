@@ -7,9 +7,11 @@ use Throwable;
 final class EmailNotificationQueue {
     private OrderMailer $mailer;
     private int $maxAttempts;
+    private bool $enabled;
     public function __construct(private PDO $pdo,array $config) {
         $this->mailer=new OrderMailer($config);
         $this->maxAttempts=max(1,min(10,(int)($config['mail']['max_attempts'] ?? 5)));
+        $this->enabled=!empty($config['mail']['enabled']);
     }
     public function queueOrderPlaced(int $orderId,array $order,array $items,?string $trackingUrl=null): void {
         $this->enqueue($orderId,'order:'.$orderId.':placed',(string)$order['customer_email'],$this->mailer->buildOrderPlaced($order,$items,$trackingUrl));
@@ -19,6 +21,7 @@ final class EmailNotificationQueue {
         if ($message!==null) $this->enqueue($orderId,'order:'.$orderId.':status:'.$status,(string)$order['customer_email'],$message);
     }
     private function enqueue(int $orderId,string $eventKey,string $recipient,array $message): void {
+        if (!$this->enabled) return;
         if (!filter_var($recipient,FILTER_VALIDATE_EMAIL)) { error_log('Email notification has invalid recipient: '.$eventKey); return; }
         try {
             $insert=$this->pdo->prepare("INSERT IGNORE INTO email_notifications (order_id,event_key,recipient,subject,html_body,text_body,status,attempts,max_attempts,next_attempt_at) VALUES (:order_id,:event_key,:recipient,:subject,:html,:text,'queued',0,:max_attempts,CURRENT_TIMESTAMP)");
