@@ -46,11 +46,11 @@ $baseUrl = rtrim((string) ($config['app']['base_url'] ?? ''), '/');
                 <p>Two worlds to start. Room for everything you love.</p>
             </div>
             <div class="department-grid">
-                <a class="department-card beauty" id="beauty" href="#departments">
+                <a class="department-card beauty" id="beauty" href="category.php?slug=beauty-cosmetics">
                     <span class="department-number">01 / BEAUTY</span>
                     <span class="department-content"><span>Feel good<br>in your skin.</span><span class="department-link">Discover beauty ↗</span></span>
                 </a>
-                <a class="department-card fashion" id="fashion" href="#departments">
+                <a class="department-card fashion" id="fashion" href="category.php?slug=fashion-clothing">
                     <span class="department-number">02 / FASHION</span>
                     <span class="department-content"><span>Make every<br>look yours.</span><span class="department-link">Discover fashion ↗</span></span>
                 </a>
