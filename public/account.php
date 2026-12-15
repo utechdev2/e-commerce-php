@@ -35,6 +35,10 @@ $orderQuery = $pdo->prepare(
 );
 $orderQuery->execute(['user_id' => $customer['id']]);
 $orders = $orderQuery->fetchAll();
+$unreadNotifications = (int) $pdo->prepare("SELECT COUNT(*) FROM in_app_notifications WHERE audience='customer' AND user_id=:id AND read_at IS NULL")->execute(['id' => $customer['id']]);
+$countQuery = $pdo->prepare("SELECT COUNT(*) FROM in_app_notifications WHERE audience='customer' AND user_id=:id AND read_at IS NULL");
+$countQuery->execute(['id' => $customer['id']]);
+$unreadNotifications = (int) $countQuery->fetchColumn();
 
 function account_e(string $value): string
 {
@@ -60,7 +64,7 @@ function account_e(string $value): string
 <main class="account-page">
     <div class="account-heading"><p class="eyebrow">YOUR SPACE</p><h1>Hello, <?= account_e((string) $customer['first_name']) ?><span>.</span></h1><p>Your account details, all in one place.</p></div>
     <section class="account-panel">
-        <div class="account-panel-heading"><div><p class="eyebrow">PERSONAL DETAILS</p><h2>Account information</h2></div><span class="account-status">CUSTOMER ACCOUNT</span></div>
+        <div class="account-panel-heading"><div><p class="eyebrow">PERSONAL DETAILS</p><h2>Account information</h2></div><a class="account-status" href="notifications.php">NOTIFICATIONS<?= $unreadNotifications > 0 ? " · " . $unreadNotifications . " NEW" : "" ?></a></div>
         <dl class="account-details">
             <div><dt>Full name</dt><dd><?= account_e($customer['first_name'] . ' ' . $customer['last_name']) ?></dd></div>
             <div><dt>Email address</dt><dd><?= account_e($customer['email']) ?></dd></div>
