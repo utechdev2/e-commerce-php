@@ -27,6 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($values['first_name'] === '' || $values['last_name'] === '') {
         $error = 'Please enter your first and last name.';
+    } elseif (strlen($values['first_name']) > 100 || strlen($values['last_name']) > 100) {
+        $error = 'Your first and last names must each be 100 characters or fewer.';
     } elseif (!filter_var($values['email'], FILTER_VALIDATE_EMAIL) || strlen($values['email']) > 190) {
         $error = 'Please enter a valid email address.';
     } elseif (strlen($values['phone']) > 30) {
