@@ -10,10 +10,9 @@ use App\Core\Security;
 Security::startSession();
 $base = rtrim((string) $config['app']['base_url'], '/');
 $user = $_SESSION['customer_user'] ?? null;
-if (!is_array($user) || empty($user['id'])) {
-    header('Location: login.php');
-    exit;
-}
+$userId = is_array($user) && !empty($user['id']) ? (int) $user['id'] : 0;
+$guestToken = strtolower(trim((string) ($_GET['token'] ?? '')));
+$tokenHash = preg_match('/^[a-f0-9]{64}$/', $guestToken) ? hash('sha256', $guestToken) : '';
 
 $orderNumber = strtoupper(trim((string) ($_GET['order'] ?? '')));
 if (!preg_match('/^ORD-[0-9]{6}-[A-F0-9]{8}$/', $orderNumber)) {
@@ -24,9 +23,19 @@ if (!preg_match('/^ORD-[0-9]{6}-[A-F0-9]{8}$/', $orderNumber)) {
         'SELECT id, order_number, customer_name, shipping_address, subtotal, shipping_total,
                 grand_total, currency, status, delivery_provider, tracking_reference,
                 shipped_at, delivered_at, placed_at
-         FROM orders WHERE order_number = :order_number AND user_id = :user_id LIMIT 1'
+         FROM orders
+         WHERE order_number = :order_number
+           AND ((:user_id > 0 AND user_id = :account_user_id)
+                OR (:token_hash <> \'\' AND tracking_access_token_hash = :token_hash_match))
+         LIMIT 1'
     );
-    $statement->execute(['order_number' => $orderNumber, 'user_id' => $user['id']]);
+    $statement->execute([
+        'order_number' => $orderNumber,
+        'user_id' => $userId,
+        'account_user_id' => $userId,
+        'token_hash' => $tokenHash,
+        'token_hash_match' => $tokenHash,
+    ]);
     $order = $statement->fetch();
     $notFound = !$order;
 }
@@ -81,6 +90,8 @@ function tracking_status_label(string $status): string
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#eeefed">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
     <title>Track your order — <?= tracking_e($config['app']['name']) ?></title>
     <link rel="stylesheet" href="<?= tracking_e($base) ?>/assets/css/app.css">
     <link rel="stylesheet" href="<?= tracking_e($base) ?>/assets/css/shop.css">
@@ -96,8 +107,8 @@ function tracking_status_label(string $status): string
         <section class="tracking-empty">
             <p class="eyebrow">ORDER NOT AVAILABLE</p>
             <h1>We couldn’t find that order<span>.</span></h1>
-            <p>This order may not exist or may not belong to the account you’re signed into.</p>
-            <a class="primary-action" href="account.php">Back to your account <span>↗</span></a>
+            <p>This order may not exist, or the secure tracking link may be incomplete or invalid.</p>
+            <?php if ($userId > 0): ?><a class="primary-action" href="account.php">Back to your account <span>↗</span></a><?php else: ?><a class="primary-action" href="login.php">Sign in to your account <span>↗</span></a><?php endif; ?>
         </section>
     <?php else: ?>
         <div class="tracking-heading">
