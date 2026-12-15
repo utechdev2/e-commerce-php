@@ -176,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notificationQuery->execute(['id' => $lockedOrder['id']]);
             $notificationOrder = $notificationQuery->fetch();
             if ($notificationOrder) {
-                (new OrderMailer($config))->queueStatusUpdate((int) $lockedOrder['id'], $notificationOrder, $targetStatus);
+                (new EmailNotificationQueue($pdo, $config))->queueStatusUpdate((int) $lockedOrder['id'], $notificationOrder, $targetStatus);
             }
         }
 
