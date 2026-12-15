@@ -190,8 +190,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $insertItem = $pdo->prepare(
                 'INSERT INTO order_items
-                    (order_id, product_id, product_name, sku, unit_price, quantity, line_total)
-                 VALUES (:order_id, :product_id, :product_name, :sku, :unit_price, :quantity, :line_total)'
+                    (order_id, product_id, product_name, sku, unit_price, quantity, line_total, inventory_deducted)
+                 VALUES (:order_id, :product_id, :product_name, :sku, :unit_price, :quantity, :line_total, :inventory_deducted)'
             );
             $reduceStock = $pdo->prepare(
                 'UPDATE products SET stock_quantity = stock_quantity - :quantity WHERE id = :id'
@@ -206,6 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'unit_price' => number_format($item['unit_cents'] / 100, 2, '.', ''),
                     'quantity' => $item['quantity'],
                     'line_total' => number_format($item['line_cents'] / 100, 2, '.', ''),
+                    'inventory_deducted' => (int) $item['track_inventory'] === 1 ? 1 : 0,
                 ]);
                 if ((int) $item['track_inventory'] === 1) {
                     $reduceStock->execute([
