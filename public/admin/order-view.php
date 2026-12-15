@@ -164,6 +164,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         $pdo->commit();
+
+        // Notify after the database update is committed. Notification failures
+        // are logged by OrderMailer and do not affect the order workflow.
+        if (in_array($targetStatus, ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'], true)) {
+            $notificationQuery = $pdo->prepare(
+                'SELECT order_number, customer_name, customer_email, delivery_provider, tracking_reference
+                 FROM orders WHERE id = :id LIMIT 1'
+            );
+            $notificationQuery->execute(['id' => $lockedOrder['id']]);
+            $notificationOrder = $notificationQuery->fetch();
+            if ($notificationOrder) {
+                (new OrderMailer($config))->sendStatusUpdate($notificationOrder, $targetStatus);
+            }
+        }
+
         $_SESSION['admin_order_notice'] = 'Order status updated to ' . ucfirst($targetStatus) . '.'
             . ($targetStatus === 'cancelled' ? ' Any stock deducted at checkout has been restored and pending payments cancelled.' : '');
         header('Location: order-view.php?order=' . urlencode($orderNumber));
