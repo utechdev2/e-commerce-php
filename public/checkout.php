@@ -342,5 +342,5 @@ $subtotal = number_format($subtotalCents / 100, 2);
     </div>
 </main>
 <footer><span><?= checkout_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
-</body>
+<script src="assets/js/app.js" defer></script></body>
 </html>
