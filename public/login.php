@@ -84,5 +84,5 @@ function login_e(string $value): string
     </section>
 </main>
 <footer><span><?= login_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
-</body>
+<script src="assets/js/app.js" defer></script></body>
 </html>
