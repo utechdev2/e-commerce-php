@@ -25,6 +25,7 @@ return [
         'from_email' => '',
         'from_name' => 'Everyday Store',
         'reply_to' => '',
+        'max_attempts' => 5, // Total delivery attempts before manual intervention.
     ],
     'database' => [
         'host' => '127.0.0.1',
