@@ -56,4 +56,16 @@ Do not commit `config/config.php` or real credentials. The local configuration f
 7. Admin control centre
 8. Security, testing and deployment preparation
 
+## Administrator setup
+
+After importing the database schema, create your first administrator from the project root:
+
+```bash
+php scripts/create-admin.php
+```
+
+On Windows XAMPP, you can use `C:\\xampp\\php\\php.exe scripts\\create-admin.php` if PHP is not on PATH. Then sign in at `http://localhost/e-commerce-php/public/admin/login.php`.
+
+See `docs/ADMIN-SETUP.md` for the administrator and product-management walkthrough.
+
 See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
