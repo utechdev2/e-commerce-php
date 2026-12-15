@@ -114,3 +114,13 @@
  .confirmation-actions{align-items:stretch;flex-direction:column}
  .confirmation-actions .primary-action{text-align:left;justify-content:space-between}
 }
+
+
+.account-order-history{margin:28px 0 8px;padding-top:25px;border-top:1px solid var(--line)}
+.account-order-history .account-panel-heading{padding-bottom:10px;border:0}
+.account-order-history .account-panel-heading h2{font-size:22px}
+.account-order-row{display:flex;justify-content:space-between;gap:15px;padding:15px 0;border-bottom:1px solid var(--line);font-size:11px}
+.account-order-row>div{display:grid;gap:6px}
+.account-order-row>div:last-child{text-align:right}
+.account-order-row span{font-size:10px;color:var(--muted)}
+.account-order-row .account-order-status{color:var(--accent-dark)}
