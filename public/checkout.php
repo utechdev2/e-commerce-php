@@ -53,41 +53,27 @@ function checkout_e(string $value): string
 
 function checkout_cart_items(PDO $pdo, array $cart): array
 {
-    $items = [];
-    $subtotalCents = 0;
-    foreach ($cart as $rawId => $rawQuantity) {
-        $id = filter_var((string) $rawId, FILTER_VALIDATE_INT);
-        $quantity = filter_var($rawQuantity, FILTER_VALIDATE_INT);
-        if (!$id || !$quantity || $quantity < 1) {
-            continue;
-        }
-        $statement = $pdo->prepare(
-            "SELECT p.id, p.name, p.sku, p.price, p.stock_quantity, p.track_inventory, p.status,
-                    (SELECT pi.image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC LIMIT 1) AS image_path
-             FROM products p WHERE p.id = :id LIMIT 1"
-        );
-        $statement->execute(['id' => $id]);
-        $product = $statement->fetch();
-        if (!$product || $product['status'] !== 'active') {
-            continue;
-        }
-        if ((int) $product['track_inventory'] === 1) {
-            $quantity = min($quantity, (int) $product['stock_quantity']);
-        } else {
-            $quantity = min($quantity, 99);
-        }
-        if ($quantity < 1) {
-            continue;
-        }
-        $unitCents = (int) round((float) $product['price'] * 100);
-        $lineCents = $unitCents * $quantity;
-        $product['quantity'] = $quantity;
-        $product['unit_cents'] = $unitCents;
-        $product['line_cents'] = $lineCents;
-        $items[] = $product;
-        $subtotalCents += $lineCents;
+    $items=[];$subtotalCents=0;
+    foreach($cart as $cartKey=>$rawQuantity){
+        if(preg_match('/^(\d+):(\d+)$/',(string)$cartKey,$parts)){$id=(int)$parts[1];$variantId=(int)$parts[2];}
+        elseif(ctype_digit((string)$cartKey)){$id=(int)$cartKey;$variantId=0;}else continue;
+        $quantity=filter_var($rawQuantity,FILTER_VALIDATE_INT);if(!$id||!$quantity||$quantity<1)continue;
+        $stmt=$pdo->prepare("SELECT p.id,p.name,p.sku,p.price,p.stock_quantity,p.track_inventory,p.status,
+            (SELECT pi.image_path FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_primary DESC,pi.sort_order,pi.id LIMIT 1) image_path,
+            v.id variant_id,v.sku variant_sku,v.option_values,v.price_adjustment,v.stock_quantity variant_stock
+            FROM products p LEFT JOIN product_variants v ON v.id=:variant AND v.product_id=p.id AND v.is_active=1 WHERE p.id=:id LIMIT 1");
+        $stmt->execute(['variant'=>$variantId?:null,'id'=>$id]);$p=$stmt->fetch();if(!$p||$p['status']!=='active')continue;
+        $count=$pdo->prepare('SELECT COUNT(*) FROM product_variants WHERE product_id=:id AND is_active=1');$count->execute(['id'=>$id]);
+        if($variantId&&!$p['variant_id'])continue;if(!$variantId&&(int)$count->fetchColumn()>0)continue;
+        $stock=$variantId?(int)$p['variant_stock']:(int)$p['stock_quantity'];if((int)$p['track_inventory']===1)$quantity=min($quantity,$stock);else $quantity=min($quantity,99);if($quantity<1)continue;
+        $options=$variantId?(json_decode((string)$p['option_values'],true)?:[]):[];
+        $unitCents=(int)round(((float)$p['price']+(float)($p['price_adjustment']??0))*100);
+        $p['quantity']=$quantity;$p['unit_cents']=$unitCents;$p['line_cents']=$unitCents*$quantity;$p['variant_id']=$variantId?:null;
+        $p['selected_options']=$options;$p['sku']=$variantId?$p['variant_sku']:$p['sku'];
+        $p['variant_label']=$options?implode(' · ',array_map(fn($k,$v)=>$k.': '.$v,array_keys($options),array_values($options))):'';
+        $items[]=$p;$subtotalCents+=$p['line_cents'];
     }
-    return [$items, $subtotalCents];
+    return [$items,$subtotalCents];
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -120,35 +106,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $lockedItems = [];
             $subtotalCents = 0;
 
-            foreach ($cart as $rawId => $rawQuantity) {
-                $id = filter_var((string) $rawId, FILTER_VALIDATE_INT);
-                $quantity = filter_var($rawQuantity, FILTER_VALIDATE_INT);
-                if (!$id || !$quantity || $quantity < 1) {
-                    continue;
-                }
-
-                $statement = $pdo->prepare(
-                    "SELECT p.id, p.name, p.sku, p.price, p.stock_quantity, p.track_inventory, p.status,
-                        (SELECT pi.image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC LIMIT 1) AS image_path
-                     FROM products p WHERE p.id = :id FOR UPDATE"
-                );
-                $statement->execute(['id' => $id]);
-                $product = $statement->fetch();
-
-                if (!$product || $product['status'] !== 'active') {
-                    throw new RuntimeException('One of the products in your bag is no longer available. Please review your bag.');
-                }
-                if ((int) $product['track_inventory'] === 1 && (int) $product['stock_quantity'] < $quantity) {
-                    throw new RuntimeException('The available stock for ' . $product['name'] . ' has changed. Please update your bag.');
-                }
-                $quantity = min($quantity, 99);
-                $unitCents = (int) round((float) $product['price'] * 100);
-                $lineCents = $unitCents * $quantity;
-                $product['quantity'] = $quantity;
-                $product['unit_cents'] = $unitCents;
-                $product['line_cents'] = $lineCents;
-                $lockedItems[] = $product;
-                $subtotalCents += $lineCents;
+            foreach ($cart as $cartKey => $rawQuantity) {
+                if (preg_match('/^(\d+):(\d+)$/', (string) $cartKey, $parts)) { $id=(int)$parts[1]; $variantId=(int)$parts[2]; }
+                elseif (ctype_digit((string)$cartKey)) { $id=(int)$cartKey; $variantId=0; }
+                else continue;
+                $quantity=filter_var($rawQuantity,FILTER_VALIDATE_INT);if(!$id||!$quantity||$quantity<1)continue;
+                $statement=$pdo->prepare("SELECT id,name,sku,price,stock_quantity,track_inventory,status FROM products WHERE id=:id FOR UPDATE");
+                $statement->execute(['id'=>$id]);$product=$statement->fetch();
+                if(!$product||$product['status']!=='active')throw new RuntimeException('One of the products in your bag is no longer available. Please review your bag.');
+                $variant=null;
+                $variantCount=$pdo->prepare('SELECT COUNT(*) FROM product_variants WHERE product_id=:id AND is_active=1');$variantCount->execute(['id'=>$id]);
+                if($variantId){$vs=$pdo->prepare('SELECT id,sku,option_values,price_adjustment,stock_quantity FROM product_variants WHERE id=:variant AND product_id=:product AND is_active=1 FOR UPDATE');$vs->execute(['variant'=>$variantId,'product'=>$id]);$variant=$vs->fetch();if(!$variant)throw new RuntimeException('A selected option is no longer available. Please review your bag.');}
+                elseif((int)$variantCount->fetchColumn()>0)throw new RuntimeException('Please select an option for ' . $product['name'] . '.');
+                $stock=$variant?(int)$variant['stock_quantity']:(int)$product['stock_quantity'];
+                if((int)$product['track_inventory']===1&&$stock<$quantity)throw new RuntimeException('The available stock for ' . $product['name'] . ' has changed. Please update your bag.');
+                $quantity=min($quantity,99);$options=$variant?(json_decode((string)$variant['option_values'],true)?:[]):[];
+                $unitCents=(int)round(((float)$product['price']+(float)($variant['price_adjustment']??0))*100);
+                $product['variant_id']=$variantId?:null;$product['selected_options']=$options;
+                $product['variant_label']=$options?implode(' · ',array_map(fn($k,$v)=>$k.': '.$v,array_keys($options),array_values($options))):'';
+                if($variant)$product['sku']=$variant['sku'];
+                $image=$pdo->prepare('SELECT image_path FROM product_images WHERE product_id=:id ORDER BY is_primary DESC,sort_order,id LIMIT 1');$image->execute(['id'=>$id]);$product['image_path']=$image->fetchColumn()?:null;
+                $product['quantity']=$quantity;$product['unit_cents']=$unitCents;$product['line_cents']=$unitCents*$quantity;
+                $lockedItems[]=$product;$subtotalCents+=$product['line_cents'];
             }
 
             if (!$lockedItems) {
@@ -197,8 +176,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $insertItem = $pdo->prepare(
                 'INSERT INTO order_items
-                    (order_id, product_id, product_name, sku, unit_price, quantity, line_total, inventory_deducted)
-                 VALUES (:order_id, :product_id, :product_name, :sku, :unit_price, :quantity, :line_total, :inventory_deducted)'
+                    (order_id, product_id, variant_id, product_name, sku, selected_options, unit_price, quantity, line_total, inventory_deducted)
+                 VALUES (:order_id, :product_id, :variant_id, :product_name, :sku, :selected_options, :unit_price, :quantity, :line_total, :inventory_deducted)'
             );
             $reduceStock = $pdo->prepare(
                 'UPDATE products SET stock_quantity = stock_quantity - :quantity WHERE id = :id'
@@ -208,18 +187,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $insertItem->execute([
                     'order_id' => $orderId,
                     'product_id' => (int) $item['id'],
+                    'variant_id' => $item['variant_id'],
                     'product_name' => $item['name'],
                     'sku' => $item['sku'],
+                    'selected_options' => $item['selected_options'] ? json_encode($item['selected_options'], JSON_THROW_ON_ERROR) : null,
                     'unit_price' => number_format($item['unit_cents'] / 100, 2, '.', ''),
                     'quantity' => $item['quantity'],
                     'line_total' => number_format($item['line_cents'] / 100, 2, '.', ''),
                     'inventory_deducted' => (int) $item['track_inventory'] === 1 ? 1 : 0,
                 ]);
                 if ((int) $item['track_inventory'] === 1) {
-                    $reduceStock->execute([
-                        'quantity' => $item['quantity'],
-                        'id' => (int) $item['id'],
-                    ]);
+                    if ($item['variant_id']) {
+                        $variantReduce=$pdo->prepare('UPDATE product_variants SET stock_quantity=stock_quantity-:quantity WHERE id=:id AND stock_quantity>=:quantity_check');
+                        $variantReduce->execute(['quantity'=>$item['quantity'],'id'=>$item['variant_id'],'quantity_check'=>$item['quantity']]);
+                        if($variantReduce->rowCount()!==1)throw new RuntimeException('The selected option just sold out. Please update your bag.');
+                    } else {
+                        $reduceStock->execute(['quantity'=>$item['quantity'],'id'=>(int)$item['id']]);
+                    }
                 }
             }
 
