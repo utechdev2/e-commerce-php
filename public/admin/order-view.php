@@ -130,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stockItems = $pdo->prepare(
                 'SELECT product_id, SUM(quantity) AS quantity
                  FROM order_items
-                 WHERE order_id = :order_id AND product_id IS NOT NULL AND inventory_deducted = 1
+                 WHERE order_id = :order_id AND product_id IS NOT NULL AND variant_id IS NULL AND inventory_deducted = 1
                  GROUP BY product_id
                  ORDER BY product_id'
             );
@@ -144,6 +144,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'product_id' => (int) $stockItem['product_id'],
                 ]);
             }
+            $variantStockItems=$pdo->prepare('SELECT variant_id,SUM(quantity) quantity FROM order_items WHERE order_id=:order_id AND variant_id IS NOT NULL AND inventory_deducted=1 GROUP BY variant_id ORDER BY variant_id');
+            $variantStockItems->execute(['order_id'=>$lockedOrder['id']]);
+            $restoreVariantStock=$pdo->prepare('UPDATE product_variants SET stock_quantity=stock_quantity+:quantity WHERE id=:variant_id');
+            foreach($variantStockItems->fetchAll() as $stockItem){$restoreVariantStock->execute(['quantity'=>(int)$stockItem['quantity'],'variant_id'=>(int)$stockItem['variant_id']]);}
             $cancelPendingPayments = $pdo->prepare(
                 "UPDATE payments SET status = 'cancelled'
                  WHERE order_id = :order_id AND status = 'pending'"
@@ -186,6 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'cancelled' => ['Order cancelled', 'Your order ' . $orderNumber . ' has been cancelled.'],
                 ];
                 if (isset($copy[$targetStatus])) {
+                    try {
                     (new InAppNotification($pdo))->customer(
                         isset($notificationOrder['user_id']) ? (int) $notificationOrder['user_id'] : null,
                         'order_' . $targetStatus,
@@ -194,6 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         rtrim((string) $config['app']['base_url'], '/') . '/order-tracking.php?order=' . rawurlencode($orderNumber),
                         (int) $lockedOrder['id']
                     );
+                    } catch (Throwable $notificationError) { error_log('In-app order notification failed: ' . $notificationError->getMessage()); }
                 }
             }
         }
