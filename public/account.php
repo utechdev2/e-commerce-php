@@ -75,7 +75,7 @@ function account_e(string $value): string
                 <div class="account-order-list">
                     <?php foreach ($orders as $order): ?>
                         <div class="account-order-row">
-                            <div><strong><?= account_e($order['order_number']) ?></strong><span><?= account_e(date('d M Y', strtotime($order['placed_at']))) ?></span></div>
+                            <div><strong><?= account_e($order['order_number']) ?></strong><span><?= account_e(date('d M Y', strtotime($order['placed_at']))) ?></span><a class="account-track-link" href="order-tracking.php?order=<?= rawurlencode($order['order_number']) ?>">View order details ↗</a></div>
                             <div><strong>GH₵ <?= number_format((float) $order['grand_total'], 2) ?></strong><span class="account-order-status"><?= account_e(ucfirst($order['status'])) ?></span></div>
                         </div>
                     <?php endforeach; ?>
