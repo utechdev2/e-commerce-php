@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/_init.php';
 
 use App\Core\Security;
-use App\Core\OrderMailer;
+use App\Core\EmailNotificationQueue;
 
 $user = Security::requireAdmin();
 $orderNumber = trim((string) ($_GET['order'] ?? ''));
@@ -176,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notificationQuery->execute(['id' => $lockedOrder['id']]);
             $notificationOrder = $notificationQuery->fetch();
             if ($notificationOrder) {
-                (new OrderMailer($config))->sendStatusUpdate($notificationOrder, $targetStatus);
+                (new OrderMailer($config))->queueStatusUpdate((int) $lockedOrder['id'], $notificationOrder, $targetStatus);
             }
         }
 
