@@ -27,8 +27,9 @@ a{color:inherit;text-decoration:none}
 .department-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .department-card{min-height:390px;padding:26px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid rgba(41,39,37,.12);background-color:#d7c9c5}
 .department-card:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,rgba(35,29,29,.58),rgba(35,29,29,.04));pointer-events:none}
-.department-card.beauty{background-image:radial-gradient(ellipse at 75% 35%,#c99b9b 0,transparent 38%),linear-gradient(135deg,#9d7778,#554748 72%)}
-.department-card.fashion{background-image:radial-gradient(ellipse at 75% 35%,#b2a99c 0,transparent 38%),linear-gradient(135deg,#77746c,#41413e 72%)}
+.department-card{background-size:cover;background-repeat:no-repeat;background-position:center}
+.department-card.beauty{background-image:url('https://images.unsplash.com/photo-1773565744218-d8d11de58362?auto=format&fit=crop&w=1800&q=85');background-position:center 54%}
+.department-card.fashion{background-image:url('https://images.unsplash.com/photo-1771072426459-1ab467cd80f0?auto=format&fit=crop&w=1800&q=85');background-position:center 38%}
 .department-number,.department-content{position:relative;z-index:1}
 .department-number{font-size:9px;letter-spacing:.2em;color:#fff}
 .department-content{display:flex;flex-direction:column;gap:24px;color:#fff}
