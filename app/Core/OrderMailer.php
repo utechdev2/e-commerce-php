@@ -22,7 +22,11 @@ final class OrderMailer
             $qty = max(0, (int)($item['quantity'] ?? 0));
             $product = (string)($item['name'] ?? $item['product_name'] ?? 'Product');
             $amount = isset($item['line_total']) ? (float)$item['line_total'] : (float)($item['line_cents'] ?? 0) / 100;
-            $rows .= '<tr><td style="padding:16px 12px 16px 0;border-bottom:1px solid #eee9e5;font-size:13px;line-height:1.5;color:#393431">'.self::e($product).'<div style="padding-top:4px;font-size:11px;color:#938981">Quantity: '.$qty.'</div></td><td align="right" valign="middle" style="padding:16px 0;border-bottom:1px solid #eee9e5;white-space:nowrap;font-size:13px;font-weight:bold;color:#393431">GH₵ '.number_format($amount,2).'</td></tr>';
+            $imageUrl = $this->productImageUrl((string)($item['image_path'] ?? ''));
+            $thumbnail = $imageUrl !== ''
+                ? '<td width="76" valign="middle" style="width:76px;padding:12px 14px 12px 0;border-bottom:1px solid #eee9e5"><img src="'.self::e($imageUrl).'" width="64" height="76" alt="'.self::e($product).'" style="display:block;width:64px;height:76px;object-fit:cover;border:0;border-radius:5px;background:#f3f1ee"></td>'
+                : '';
+            $rows .= '<tr>'.$thumbnail.'<td style="padding:16px 12px 16px 0;border-bottom:1px solid #eee9e5;font-size:13px;line-height:1.5;color:#393431">'.self::e($product).'<div style="padding-top:4px;font-size:11px;color:#938981">Quantity: '.$qty.'</div></td><td align="right" valign="middle" style="padding:16px 0;border-bottom:1px solid #eee9e5;white-space:nowrap;font-size:13px;font-weight:bold;color:#393431">GH₵ '.number_format($amount,2).'</td></tr>';
             $plainItems[] = '- '.$product.' x '.$qty.' — GH₵ '.number_format($amount,2);
         }
         if ($rows === '') $rows = '<tr><td colspan="2" style="padding:16px 0;color:#827971">Your order details are being prepared.</td></tr>';
@@ -134,6 +138,16 @@ final class OrderMailer
             .'</td></tr></table>'
             .'<div style="padding:16px 8px 0;font-size:10px;line-height:1.5;color:#aaa19a;text-align:center">You are receiving this email because an order was placed with '.$store.'.</div>'
             .'</td></tr></table></body></html>';
+    }
+    private function productImageUrl(string $path): string {
+        $path = trim($path);
+        if ($path === '' || $this->base === '') return '';
+        $parts = parse_url($this->base);
+        if (!is_array($parts) || !in_array(strtolower((string)($parts['scheme'] ?? '')), ['http', 'https'], true)) return '';
+        $host = strtolower((string)($parts['host'] ?? ''));
+        if ($host === '' || $host === 'localhost' || $host === '127.0.0.1' || $host === '::1' || str_ends_with($host, '.localhost')) return '';
+        if (str_starts_with($path, '//') || preg_match('~^[a-z][a-z0-9+.-]*:~i', $path)) return '';
+        return $this->base . '/' . ltrim($path, '/');
     }
     private function reference(string $number): string { return '<div style="margin:22px 0;padding:15px 18px;background:#f8f6f3;border:1px solid #eee9e5;border-radius:10px"><div style="font-size:9px;letter-spacing:1.5px;color:#8b8179">ORDER REFERENCE</div><div style="margin-top:5px;font-size:15px;font-weight:bold">'.self::e($number).'</div></div>'; }
     private function button(string $url,string $label): string { return $url===''?'':'<p style="margin:26px 0"><a href="'.self::e($url).'" style="display:inline-block;padding:14px 22px;background:#a75f68;color:#fff;text-decoration:none;border-radius:999px;font-size:12px;font-weight:bold">'.self::e($label).'</a></p>'; }
