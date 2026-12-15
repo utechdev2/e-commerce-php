@@ -171,11 +171,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 "INSERT INTO orders
                     (order_number, user_id, customer_email, customer_name, customer_phone,
                      shipping_address, subtotal, discount_total, shipping_total, grand_total,
-                     currency, status, customer_note)
+                     currency, status, tracking_access_token_hash, customer_note)
                  VALUES
                     (:order_number, :user_id, :customer_email, :customer_name, :customer_phone,
                      :shipping_address, :subtotal, 0.00, 0.00, :grand_total,
-                     'GHS', 'pending', :customer_note)"
+                     'GHS', 'pending', :tracking_access_token_hash, :customer_note)"
             );
             $insertOrder->execute([
                 'order_number' => $orderNumber,
