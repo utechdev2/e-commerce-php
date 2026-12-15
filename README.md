@@ -69,3 +69,5 @@ On Windows XAMPP, you can use `C:\\xampp\\php\\php.exe scripts\\create-admin.php
 See `docs/ADMIN-SETUP.md` for the administrator and product-management walkthrough.
 
 See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
+
+See `docs/ORDER-EMAIL-SETUP.md` to install PHPMailer and configure customer order emails through SMTP.
