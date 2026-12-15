@@ -2,67 +2,188 @@
 declare(strict_types=1);
 
 $services = require dirname(__DIR__) . '/app/bootstrap.php';
+$pdo = ($services['database'])();
 $config = $services['config'];
-$appName = htmlspecialchars(
-    (string) ($config['app']['name'] ?? 'Online Store'),
-    ENT_QUOTES,
-    'UTF-8'
-);
+$appName = (string) ($config['app']['name'] ?? 'Everyday Store');
 $baseUrl = rtrim((string) ($config['app']['base_url'] ?? ''), '/');
+
+function homeEscape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+\App\Core\Security::startSession();
+$cartCount = isset($_SESSION['cart']) && is_array($_SESSION['cart'])
+    ? array_sum(array_map('intval', $_SESSION['cart']))
+    : 0;
+
+$featuredQuery = $pdo->query(
+    "SELECT p.id, p.name, p.slug, p.short_description, p.price, p.compare_at_price,
+            p.stock_quantity, c.name AS category_name,
+            (SELECT pi.image_path
+             FROM product_images pi
+             WHERE pi.product_id = p.id
+             ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC
+             LIMIT 1) AS image_path,
+            (SELECT pi.alt_text
+             FROM product_images pi
+             WHERE pi.product_id = p.id
+             ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC
+             LIMIT 1) AS image_alt
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     WHERE p.status = 'active'
+     ORDER BY p.is_featured DESC, p.published_at DESC, p.created_at DESC
+     LIMIT 4"
+);
+$featuredProducts = $featuredQuery->fetchAll();
+
+$beautyCountQuery = $pdo->prepare(
+    "SELECT COUNT(*)
+     FROM products p
+     INNER JOIN categories c ON c.id = p.category_id
+     WHERE p.status = 'active'
+       AND (c.slug = :slug OR c.parent_id = (SELECT id FROM categories WHERE slug = :parent_slug LIMIT 1))"
+);
+$beautyCountQuery->execute(['slug' => 'beauty-cosmetics', 'parent_slug' => 'beauty-cosmetics']);
+$beautyCount = (int) $beautyCountQuery->fetchColumn();
+
+$fashionCountQuery = $pdo->prepare(
+    "SELECT COUNT(*)
+     FROM products p
+     INNER JOIN categories c ON c.id = p.category_id
+     WHERE p.status = 'active'
+       AND (c.slug = :slug OR c.parent_id = (SELECT id FROM categories WHERE slug = :parent_slug LIMIT 1))"
+);
+$fashionCountQuery->execute(['slug' => 'fashion-clothing', 'parent_slug' => 'fashion-clothing']);
+$fashionCount = (int) $fashionCountQuery->fetchColumn();
 ?>
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#171717">
-    <title><?= $appName ?> — Coming together</title>
-    <meta name="description" content="A considered shopping experience for beauty, fashion and everyday finds.">
-    <link rel="stylesheet" href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/css/app.css">
+    <meta name="theme-color" content="#eeefed">
+    <title><?= homeEscape($appName) ?> — Find your everyday favourite</title>
+    <meta name="description" content="Discover thoughtfully selected beauty and fashion at <?= homeEscape($appName) ?>. Find your next everyday favourite.">
+    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css">
 </head>
-<body>
+<body class="home-page">
     <header class="site-header">
-        <a class="brand" href="./" aria-label="<?= $appName ?> home"><?= $appName ?></a>
+        <a class="brand" href="index.php" aria-label="<?= homeEscape($appName) ?> home"><?= homeEscape($appName) ?><span class="brand-period">.</span></a>
         <nav class="main-nav" id="main-nav" aria-label="Main navigation">
-            <a href="#beauty">Beauty</a>
-            <a href="#fashion">Fashion</a>
-            <a href="#story">Our story</a>
-            <a href="login.php">Account</a>
+            <a href="category.php?slug=beauty-cosmetics">Beauty</a>
+            <a href="category.php?slug=fashion-clothing">Fashion</a>
+            <a href="#our-story">Our story</a>
         </nav>
-        <a class="header-action" href="#departments">Explore the store</a>
+        <div class="header-tools">
+            <a class="account-link" href="login.php">Account</a>
+            <a class="bag-link" href="cart.php" aria-label="Shopping bag, <?= $cartCount ?> items">
+                <span>Bag</span><span class="bag-count"><?= $cartCount ?></span>
+            </a>
+        </div>
         <button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false">
             <span></span><span></span><span></span>
         </button>
     </header>
 
     <main>
-        <section class="hero" id="story">
-            <p class="eyebrow">A new way to shop what you love</p>
-            <h1>Good finds.<br><span>Great feeling.</span></h1>
-            <p class="hero-copy">A thoughtfully curated destination for beauty, personal style and the little things that make every day better.</p>
-            <a class="primary-action" href="#departments">Explore our departments <span aria-hidden="true">↗</span></a>
-            <div class="hero-note"><span class="status-dot"></span> Our online store is taking shape</div>
+        <section class="home-hero">
+            <div class="hero-backdrop" aria-hidden="true"></div>
+            <div class="hero-inner">
+                <p class="eyebrow hero-kicker"><span></span> THE EVERYDAY EDIT</p>
+                <h1>Find your<br><em>everyday</em><br>favourite.</h1>
+                <p class="hero-description">A considered collection of beauty and fashion, chosen to make the everyday feel a little more like you.</p>
+                <div class="hero-actions">
+                    <a class="primary-action" href="#featured">Explore the collection <span aria-hidden="true">↗</span></a>
+                    <a class="text-action" href="category.php?slug=beauty-cosmetics">Shop beauty <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+            <div class="hero-caption"><span>01 — 02</span><span>BEAUTY, STYLE & THE LITTLE THINGS</span></div>
+            <div class="hero-side-note">MADE FOR YOUR EVERYDAY</div>
         </section>
 
-        <section class="departments" id="departments">
-            <div class="section-heading">
-                <div><p class="eyebrow">Find your something</p><h2>Explore the departments</h2></div>
-                <p>Two worlds to start. Room for everything you love.</p>
+        <section class="home-intro">
+            <p class="eyebrow">A GOOD PLACE TO START</p>
+            <h2>Good taste is personal.<br><em>So is everything here.</em></h2>
+            <p>Explore pieces that fit your routine, your mood and your own kind of style.</p>
+        </section>
+
+        <section class="home-departments" id="departments">
+            <div class="home-section-heading">
+                <div><p class="eyebrow">SHOP BY DEPARTMENT</p><h2>Choose your mood.</h2></div>
+                <span class="section-index">01 / THE COLLECTIONS</span>
             </div>
-            <div class="department-grid">
-                <a class="department-card beauty" id="beauty" href="category.php?slug=beauty-cosmetics">
-                    <span class="department-number">01 / BEAUTY</span>
-                    <span class="department-content"><span>Feel good<br>in your skin.</span><span class="department-link">Discover beauty ↗</span></span>
+            <div class="home-department-grid">
+                <a class="home-department-card home-beauty" href="category.php?slug=beauty-cosmetics">
+                    <span class="home-department-top"><span>01</span><span>BEAUTY & COSMETICS</span></span>
+                    <span class="home-department-bottom"><span class="home-department-title">Your glow,<br>your way.</span><span class="home-department-cta">Explore beauty <b>↗</b></span></span>
+                    <span class="home-department-count"><?= $beautyCount ?> <?= $beautyCount === 1 ? 'product' : 'products' ?></span>
                 </a>
-                <a class="department-card fashion" id="fashion" href="category.php?slug=fashion-clothing">
-                    <span class="department-number">02 / FASHION</span>
-                    <span class="department-content"><span>Make every<br>look yours.</span><span class="department-link">Discover fashion ↗</span></span>
+                <a class="home-department-card home-fashion" href="category.php?slug=fashion-clothing">
+                    <span class="home-department-top"><span>02</span><span>FASHION & CLOTHING</span></span>
+                    <span class="home-department-bottom"><span class="home-department-title">Wear what<br>feels like you.</span><span class="home-department-cta">Explore fashion <b>↗</b></span></span>
+                    <span class="home-department-count"><?= $fashionCount ?> <?= $fashionCount === 1 ? 'product' : 'products' ?></span>
                 </a>
             </div>
+        </section>
+
+        <section class="home-featured" id="featured">
+            <div class="home-section-heading">
+                <div><p class="eyebrow">A FEW GOOD FINDS</p><h2>Worth a closer look.</h2></div>
+                <a class="subtle-link" href="category.php?slug=beauty-cosmetics">Explore all collections <span>↗</span></a>
+            </div>
+            <?php if ($featuredProducts): ?>
+                <div class="home-product-grid">
+                    <?php foreach ($featuredProducts as $product): ?>
+                        <article class="home-product-card">
+                            <a class="home-product-image" href="product.php?slug=<?= homeEscape($product['slug']) ?>">
+                                <?php if (!empty($product['image_path'])): ?>
+                                    <img src="<?= homeEscape($baseUrl . '/' . ltrim($product['image_path'], '/')) ?>" alt="<?= homeEscape((string) ($product['image_alt'] ?: $product['name'])) ?>" loading="lazy">
+                                <?php else: ?>
+                                    <span class="home-image-placeholder">Image<br>coming soon</span>
+                                <?php endif; ?>
+                                <?php if ((int) $product['stock_quantity'] < 1): ?><span class="home-stock-label">Sold out</span><?php endif; ?>
+                                <span class="home-view-product">View product ↗</span>
+                            </a>
+                            <div class="home-product-meta"><span><?= homeEscape((string) ($product['category_name'] ?? 'THE COLLECTION')) ?></span><span>0<?= (int) array_search($product, $featuredProducts, true) + 1 ?></span></div>
+                            <h3><a href="product.php?slug=<?= homeEscape($product['slug']) ?>"><?= homeEscape($product['name']) ?></a></h3>
+                            <?php if (!empty($product['short_description'])): ?><p class="home-product-description"><?= homeEscape($product['short_description']) ?></p><?php endif; ?>
+                            <div class="home-product-price">GH₵ <?= number_format((float) $product['price'], 2) ?><?php if ($product['compare_at_price'] !== null && (float) $product['compare_at_price'] > (float) $product['price']): ?> <del>GH₵ <?= number_format((float) $product['compare_at_price'], 2) ?></del><?php endif; ?></div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="home-empty-featured">
+                    <span>✳</span><h3>Your next favourite is on its way.</h3>
+                    <p>We're getting the first products ready. In the meantime, explore our departments.</p>
+                    <a class="text-action" href="#departments">Explore departments <span>→</span></a>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="home-story" id="our-story">
+            <div class="home-story-image" role="img" aria-label="A calm, considered lifestyle scene"></div>
+            <div class="home-story-copy">
+                <p class="eyebrow">A LITTLE ABOUT US</p>
+                <h2>Less scrolling.<br><em>More finding what you love.</em></h2>
+                <p>We believe shopping should feel simple and inspiring. That's why we're bringing beauty and personal style together in one thoughtful place, with new finds to discover as we grow.</p>
+                <a class="text-action" href="#departments">Find your department <span>→</span></a>
+            </div>
+        </section>
+
+        <section class="home-promise">
+            <div><span class="promise-mark">✳</span><h3>Thoughtful finds</h3><p>Collections made to be explored.</p></div>
+            <div><span class="promise-mark">◇</span><h3>Simple shopping</h3><p>A clear, easy way to find your favourites.</p></div>
+            <div><span class="promise-mark">♡</span><h3>Here to help</h3><p>Support when you need a hand.</p></div>
         </section>
     </main>
 
-    <footer><span><?= $appName ?></span><span>Beauty · Fashion · More to come</span></footer>
+    <footer class="home-footer">
+        <div class="footer-main"><a class="brand" href="index.php"><?= homeEscape($appName) ?><span class="brand-period">.</span></a><p>Find your everyday favourite.</p><a href="#departments">Back to top ↑</a></div>
+        <div class="footer-bottom"><span>© <?= date('Y') ?> <?= homeEscape($appName) ?>. All rights reserved.</span><span>BEAUTY · FASHION · YOUR EVERYDAY</span></div>
+    </footer>
+
     <script>
         (() => {
             const toggle = document.querySelector('.menu-toggle');
