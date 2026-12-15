@@ -1,57 +1,59 @@
 # E-Commerce PHP
 
-A custom e-commerce application built with PHP, MariaDB and Apache through XAMPP.
+A multi-category online store built with PHP, MariaDB and Apache through XAMPP. The first departments are **Beauty & Cosmetics** and **Fashion & Clothing**, with a data-driven category system that can grow into other product areas.
 
 ## Technology
 
 - PHP 8.2+
-- MariaDB / MySQL
+- MariaDB 10.6+ / MySQL 8+
 - Apache (XAMPP)
 - HTML5, CSS3 and vanilla JavaScript
-- PDO with prepared statements
+- PDO with native prepared statements
 
-## Project goals
+## Current foundation
 
-Build a responsive, maintainable online store with a customer storefront and a protected administration area.
+- Project plan: `docs/PROJECT-PLAN.md`
+- Relational database schema: `database/schema.sql`
+- Starter departments and categories: `database/seed.sql`
+- Example configuration: `config/config.example.php`
+- PDO database connection: `app/Core/Database.php`
+- Application bootstrap: `app/bootstrap.php`
+- Initial responsive storefront: `public/index.php`
 
-### Customer storefront
-- Homepage and product catalogue
-- Product categories, search and filtering
-- Product details and stock availability
-- Shopping cart
-- Customer registration, login and account
-- Checkout and order history
+## Local setup (XAMPP)
 
-### Administration
-- Secure administrator authentication
-- Dashboard and sales overview
-- Product and category management
-- Inventory management
-- Order processing and status updates
-- Customer overview
+1. Clone the repository into your XAMPP `htdocs` directory.
+2. Start **Apache** and **MySQL** from the XAMPP Control Panel.
+3. Open phpMyAdmin and create a database named `ecommerce_php` using `utf8mb4_unicode_ci`.
+4. Import `database/schema.sql` into that database.
+5. Import `database/seed.sql` to create the initial Beauty & Cosmetics and Fashion & Clothing departments.
+6. Copy `config/config.example.php` to `config/config.php`.
+7. Update the database username/password and `base_url` in `config/config.php`. The default XAMPP database user is commonly `root` with an empty password on a local development installation.
+8. Visit `http://localhost/e-commerce-php/public/`.
+
+Do not commit `config/config.php` or real credentials. The local configuration file is ignored by Git.
 
 ## Development principles
 
-- Keep presentation, application logic and database access separated.
-- Use PDO prepared statements for database queries.
-- Validate and normalize all input on the server.
-- Escape output to reduce cross-site scripting (XSS) risk.
-- Use password hashing and session security for authentication.
-- Enforce authorization on every protected admin route.
-- Use database transactions for operations that must succeed or fail together.
-- Do not store payment card details.
+- Separate presentation, application logic and database access.
+- Use PDO prepared statements for all user-controlled database values.
+- Validate input on the server and escape output when rendering it.
+- Hash passwords with PHP's password hashing API.
+- Protect state-changing requests with CSRF tokens.
+- Enforce authorization on every protected admin action.
+- Use transactions for order creation and stock changes.
+- Never store raw payment card details or CVVs.
+- Validate image uploads and generate safe filenames.
 
-## Local setup
+## Roadmap
 
-1. Install XAMPP with PHP, Apache and MariaDB.
-2. Clone this repository into the XAMPP `htdocs` directory.
-3. Start Apache and MySQL from the XAMPP Control Panel.
-4. Create the project database in phpMyAdmin.
-5. Copy the example environment/configuration file when it is added and set local database credentials.
-6. Open the application through `http://localhost/e-commerce-php/public/`.
+1. Foundation and database (in progress)
+2. Application routing, shared layout and design system
+3. Storefront and category browsing
+4. Product catalogue, options and image management
+5. Cart and customer accounts
+6. Checkout, order processing and payment integration
+7. Admin control centre
+8. Security, testing and deployment preparation
 
-Setup instructions will be expanded as the application is implemented.
-
-## Project status
-
-Initial project setup. The database schema, storefront, authentication, cart, checkout and admin area will be implemented in planned stages.
+See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
