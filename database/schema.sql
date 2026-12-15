@@ -167,6 +167,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     unit_price DECIMAL(12,2) NOT NULL,
     quantity INT UNSIGNED NOT NULL,
     line_total DECIMAL(12,2) NOT NULL,
+    inventory_deducted TINYINT(1) NOT NULL DEFAULT 0,
     CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
     CONSTRAINT fk_order_items_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE SET NULL,
