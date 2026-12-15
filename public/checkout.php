@@ -61,8 +61,9 @@ function checkout_cart_items(PDO $pdo, array $cart): array
             continue;
         }
         $statement = $pdo->prepare(
-            "SELECT id, name, sku, price, stock_quantity, track_inventory, status
-             FROM products WHERE id = :id LIMIT 1"
+            "SELECT p.id, p.name, p.sku, p.price, p.stock_quantity, p.track_inventory, p.status,
+                    (SELECT pi.image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC LIMIT 1) AS image_path
+             FROM products p WHERE p.id = :id LIMIT 1"
         );
         $statement->execute(['id' => $id]);
         $product = $statement->fetch();
@@ -126,8 +127,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 $statement = $pdo->prepare(
-                    "SELECT id, name, sku, price, stock_quantity, track_inventory, status
-                     FROM products WHERE id = :id FOR UPDATE"
+                    "SELECT p.id, p.name, p.sku, p.price, p.stock_quantity, p.track_inventory, p.status,
+                        (SELECT pi.image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC LIMIT 1) AS image_path
+                     FROM products p WHERE p.id = :id FOR UPDATE"
                 );
                 $statement->execute(['id' => $id]);
                 $product = $statement->fetch();
