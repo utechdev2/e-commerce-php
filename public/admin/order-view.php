@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/_init.php';
 
 use App\Core\Security;
+use App\Core\OrderMailer;
 
 $user = Security::requireAdmin();
 $orderNumber = trim((string) ($_GET['order'] ?? ''));
@@ -169,7 +170,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // are logged by OrderMailer and do not affect the order workflow.
         if (in_array($targetStatus, ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'], true)) {
             $notificationQuery = $pdo->prepare(
-                'SELECT order_number, customer_name, customer_email, delivery_provider, tracking_reference
+                'SELECT order_number, user_id, customer_name, customer_email, delivery_provider, tracking_reference
                  FROM orders WHERE id = :id LIMIT 1'
             );
             $notificationQuery->execute(['id' => $lockedOrder['id']]);
