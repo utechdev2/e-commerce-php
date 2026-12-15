@@ -38,6 +38,16 @@ Visit:
 - Upload JPG, PNG or WebP images (maximum 5 MB each).
 - Save the product. The first uploaded image is set as the primary image.
 
+## 6. Manage inventory
+
+- Open **Inventory** from the admin sidebar.
+- Select a product and enter a positive quantity to receive stock or a negative quantity to remove stock.
+- Provide a reason for every adjustment (for example, supplier delivery, damaged goods or stock correction).
+- The system updates the product quantity and records the before/after values, administrator and reason in one database transaction.
+- Inventory history displays the latest 100 adjustments.
+
+Before using Inventory for the first time, import `database/migrations/20261216_product_inventory_movements.sql` into the existing `ecommerce_php` database using phpMyAdmin.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
