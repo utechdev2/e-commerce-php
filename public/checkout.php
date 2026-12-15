@@ -6,7 +6,7 @@ $pdo = ($services['database'])();
 $config = $services['config'];
 
 use App\Core\Security;
-use App\Core\OrderMailer;
+use App\Core\EmailNotificationQueue;
 
 Security::startSession();
 $base = rtrim((string) $config['app']['base_url'], '/');
@@ -239,7 +239,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'customer_email' => $email,
                 'grand_total' => $subtotal,
             ];
-            (new OrderMailer($config))->sendOrderPlaced($notificationOrder, $lockedItems, $trackingUrl);
+            (new OrderMailer($config))->queueOrderPlaced($orderId, $notificationOrder, $lockedItems, $trackingUrl);
 
             $_SESSION['recent_order_number'] = $orderNumber;
             if ($guestTrackingToken !== null) {
