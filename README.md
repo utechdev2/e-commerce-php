@@ -19,6 +19,8 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - PDO database connection: `app/Core/Database.php`
 - Application bootstrap: `app/bootstrap.php`
 - Initial responsive storefront: `public/index.php`
+- Admin inventory adjustments and stock movement audit: `public/admin/inventory.php`
+- Inventory movement migration: `database/migrations/20261216_product_inventory_movements.sql`
 
 ## Local setup (XAMPP)
 
