@@ -95,9 +95,12 @@ final class OrderMailer
                 $lines[] = 'Tracking reference: ' . (string) $order['tracking_reference'];
             }
         }
-        if ($this->baseUrl !== '') {
+        if ($this->baseUrl !== '' && !empty($order['user_id'])) {
             $lines[] = '';
-            $lines[] = 'Order information: ' . $this->baseUrl . '/order-tracking.php?order=' . rawurlencode($orderNumber);
+            $lines[] = 'View your order after signing in: ' . $this->baseUrl . '/account.php';
+        } elseif (empty($order['user_id'])) {
+            $lines[] = '';
+            $lines[] = 'For secure guest tracking, use the private tracking link in your original order received email.';
         }
         $lines[] = '';
         $lines[] = 'Thank you,';
