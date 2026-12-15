@@ -194,5 +194,5 @@ function tracking_status_label(string $status): string
     <?php endif; ?>
 </main>
 <footer><span><?= tracking_e($config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
-</body>
+<script src="assets/js/app.js" defer></script></body>
 </html>
