@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $services=require dirname(__DIR__).'/app/bootstrap.php';$pdo=($services['database'])();$config=$services['config'];$base=rtrim((string)$config['app']['base_url'],'/');
-\\App\\Core\\Security::startSession();
+\App\Core\Security::startSession();
 if(empty($_SESSION['cart_csrf']))$_SESSION['cart_csrf']=bin2hex(random_bytes(32));
 if(!isset($_SESSION['cart'])||!is_array($_SESSION['cart']))$_SESSION['cart']=[];
 foreach($_SESSION['cart'] as $oldKey=>$oldQty){if(ctype_digit((string)$oldKey)){$_SESSION['cart'][$oldKey.':0']=$oldQty;unset($_SESSION['cart'][$oldKey]);}}
@@ -29,7 +29,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 $notice=(string)($_SESSION['cart_notice']??'');unset($_SESSION['cart_notice']);$items=[];$subtotal=0.0;$validCart=[];
 foreach($_SESSION['cart'] as $key=>$rawQty){
- if(!preg_match('/^(\\d+):(\\d+)$/',(string)$key,$match))continue;$id=(int)$match[1];$variantId=(int)$match[2];$qty=max(0,(int)$rawQty);if(!$qty)continue;
+ if(!preg_match('/^(\d+):(\d+)$/',(string)$key,$match))continue;$id=(int)$match[1];$variantId=(int)$match[2];$qty=max(0,(int)$rawQty);if(!$qty)continue;
  $s=$pdo->prepare("SELECT p.id,p.name,p.slug,p.price,p.stock_quantity,p.track_inventory,p.status,i.image_path,i.alt_text,v.id variant_id,v.sku variant_sku,v.option_values,v.price_adjustment,v.stock_quantity variant_stock FROM products p LEFT JOIN product_images i ON i.product_id=p.id AND i.is_primary=1 LEFT JOIN product_variants v ON v.id=:variant AND v.product_id=p.id AND v.is_active=1 WHERE p.id=:id AND p.status='active' LIMIT 1");
  $s->execute(['variant'=>$variantId?:null,'id'=>$id]);$p=$s->fetch();if(!$p)continue;
  if($variantId && empty($p['variant_id']))continue;
