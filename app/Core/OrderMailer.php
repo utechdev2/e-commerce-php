@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use PHPMailer\PHPMailer\PHPMailer;
+
 final class OrderMailer
 {
     private array $mailConfig;
@@ -32,10 +34,9 @@ final class OrderMailer
         foreach ($items as $item) {
             $quantity = (int) ($item['quantity'] ?? 0);
             $name = (string) ($item['name'] ?? $item['product_name'] ?? 'Product');
-            $lineTotal = (float) ($item['line_cents'] ?? 0) / 100;
-            if (isset($item['line_total'])) {
-                $lineTotal = (float) $item['line_total'];
-            }
+            $lineTotal = isset($item['line_total'])
+                ? (float) $item['line_total']
+                : (float) ($item['line_cents'] ?? 0) / 100;
             $lines[] = sprintf('- %s x %d — GH₵ %s', $name, $quantity, number_format($lineTotal, 2));
         }
 
@@ -119,42 +120,61 @@ final class OrderMailer
             return false;
         }
 
+        if (!class_exists(PHPMailer::class)) {
+            error_log('Order email is enabled but PHPMailer is not installed. Run composer install.');
+            return false;
+        }
+
         $fromEmail = trim((string) ($this->mailConfig['from_email'] ?? ''));
         $fromName = trim((string) ($this->mailConfig['from_name'] ?? $this->storeName));
+        $host = trim((string) ($this->mailConfig['host'] ?? ''));
+        $username = (string) ($this->mailConfig['username'] ?? '');
+        $password = (string) ($this->mailConfig['password'] ?? '');
+        $port = (int) ($this->mailConfig['port'] ?? 587);
+        $encryption = strtolower((string) ($this->mailConfig['encryption'] ?? 'tls'));
         $replyTo = trim((string) ($this->mailConfig['reply_to'] ?? ''));
 
         if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)
             || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)
+            || $host === ''
+            || $port < 1 || $port > 65535
             || str_contains($fromName, "\r")
             || str_contains($fromName, "\n")
-            || ($replyTo !== '' && !filter_var($replyTo, FILTER_VALIDATE_EMAIL))) {
-            error_log('Order email skipped: invalid recipient or sender configuration.');
+            || ($replyTo !== '' && !filter_var($replyTo, FILTER_VALIDATE_EMAIL))
+            || !in_array($encryption, ['tls', 'ssl', 'none'], true)) {
+            error_log('Order email skipped: invalid SMTP or sender configuration.');
             return false;
         }
 
-        $encodedName = function_exists('mb_encode_mimeheader')
-            ? mb_encode_mimeheader($fromName, 'UTF-8', 'B', "\r\n")
-            : $fromName;
-        $encodedSubject = function_exists('mb_encode_mimeheader')
-            ? mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n")
-            : $subject;
-
-        $headers = [
-            'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: 8bit',
-            'From: ' . $encodedName . ' <' . $fromEmail . '>',
-        ];
-        if ($replyTo !== '') {
-            $headers[] = 'Reply-To: ' . $replyTo;
-        }
-
         try {
-            $sent = @mail($recipient, $encodedSubject, $body, implode("\r\n", $headers));
-            if (!$sent) {
-                error_log('Order email could not be handed to the configured PHP mail transport.');
+            $mailer = new PHPMailer(true);
+            $mailer->isSMTP();
+            $mailer->Host = $host;
+            $mailer->Port = $port;
+            $mailer->SMTPAuth = !empty($this->mailConfig['auth']);
+            $mailer->Username = $username;
+            $mailer->Password = $password;
+            $mailer->Timeout = 15;
+            $mailer->CharSet = 'UTF-8';
+            if ($encryption === 'tls') {
+                $mailer->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+            } elseif ($encryption === 'ssl') {
+                $mailer->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+            } else {
+                $mailer->SMTPSecure = '';
+                $mailer->SMTPAutoTLS = false;
             }
-            return $sent;
+
+            $mailer->setFrom($fromEmail, $fromName);
+            $mailer->addAddress($recipient);
+            if ($replyTo !== '') {
+                $mailer->addReplyTo($replyTo);
+            }
+            $mailer->Subject = $subject;
+            $mailer->Body = $body;
+            $mailer->isHTML(false);
+            $mailer->send();
+            return true;
         } catch (\Throwable $exception) {
             error_log('Order email failed: ' . $exception->getMessage());
             return false;
