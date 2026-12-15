@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/_init.php';
+use App\\Core\\Security;
+$user=Security::requireAdmin();
+if($_SERVER['REQUEST_METHOD']==='POST'){Security::requireCsrf();$id=filter_input(INPUT_POST,'notification_id',FILTER_VALIDATE_INT);if($id){$s=$pdo->prepare("UPDATE in_app_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=:id AND audience='admin'");$s->execute(['id'=>$id]);}elseif(($_POST['action']??'')==='read_all'){$pdo->exec("UPDATE in_app_notifications SET read_at=CURRENT_TIMESTAMP WHERE audience='admin' AND read_at IS NULL");}header('Location: notifications.php');exit;}
+$items=$pdo->query("SELECT n.id,n.notification_type,n.title,n.message,n.target_url,n.read_at,n.created_at,o.order_number FROM in_app_notifications n LEFT JOIN orders o ON o.id=n.related_order_id WHERE n.audience='admin' ORDER BY n.created_at DESC LIMIT 150")->fetchAll();
+$unread=(int)$pdo->query("SELECT COUNT(*) FROM in_app_notifications WHERE audience='admin' AND read_at IS NULL")->fetchColumn();
+admin_header('Notifications',$user);
+?>
+<section class="admin-panel"><div class="panel-heading"><div><h2>Store activity</h2><p class="table-subtext"><?=$unread?> unread · Latest 150 notifications</p></div><?php if($unread):?><form method="post"><input type="hidden" name="_csrf" value="<?=admin_e(Security::csrfToken())?>"><input type="hidden" name="action" value="read_all"><button class="admin-button secondary" type="submit">Mark all read</button></form><?php endif;?></div>
+<?php if(!$items):?><div class="empty-admin"><h3>No notifications yet</h3><p>New orders and important store activity will appear here.</p></div><?php else:?><div class="admin-notification-list"><?php foreach($items as $item):?><article class="admin-notification <?=$item['read_at']===null?'is-unread':''?>"><div><strong><?=admin_e($item['title'])?></strong><p><?=admin_e($item['message'])?></p><small><?=admin_e(date('d M Y · H:i',strtotime($item['created_at'])))?><?=$item['order_number']?' · '.admin_e($item['order_number']):''?></small></div><div class="admin-notification-actions"><?php if($item['target_url']):?><a class="table-action" href="<?=admin_e($item['target_url'])?>">Open</a><?php endif;?><?php if($item['read_at']===null):?><form method="post"><input type="hidden" name="_csrf" value="<?=admin_e(Security::csrfToken())?>"><input type="hidden" name="notification_id" value="<?=(int)$item['id']?>"><button class="table-action" type="submit">Mark read</button></form><?php endif;?></div></article><?php endforeach;?></div><?php endif;?></section>
+<?php admin_footer(); ?>
