@@ -32,12 +32,14 @@ final class EmailNotificationQueue {
         } catch (Throwable $e) { error_log('Could not queue email '.$eventKey.': '.$e->getMessage()); }
     }
     public function processDue(int $limit=25): int {
+        if (!$this->enabled) return 0;
         $limit=max(1,min(100,$limit));
         $this->pdo->exec("UPDATE email_notifications SET status='queued',locked_at=NULL,next_attempt_at=CURRENT_TIMESTAMP WHERE status='processing' AND locked_at<DATE_SUB(CURRENT_TIMESTAMP,INTERVAL 15 MINUTE)");
         $ids=$this->pdo->query("SELECT id FROM email_notifications WHERE status='queued' AND next_attempt_at<=CURRENT_TIMESTAMP ORDER BY next_attempt_at,id LIMIT ".$limit)->fetchAll(PDO::FETCH_COLUMN);
         $sent=0; foreach($ids as $id) if($this->dispatchById((int)$id)) $sent++; return $sent;
     }
     public function retry(int $id): bool {
+        if (!$this->enabled) return false;
         $s=$this->pdo->prepare("UPDATE email_notifications SET status='queued',attempts=0,next_attempt_at=CURRENT_TIMESTAMP,locked_at=NULL,last_error=NULL WHERE id=:id AND status='failed'");
         $s->execute(['id'=>$id]); if($s->rowCount()!==1) return false; $this->dispatchById($id); return true;
     }
@@ -58,8 +60,8 @@ final class EmailNotificationQueue {
         }
         $final=$attempt >= (int)$row['max_attempts'];
         $delay=min(240,2 ** min($attempt,7));
-        $u=$this->pdo->prepare("UPDATE email_notifications SET status=:status,locked_at=NULL,last_error=:error,next_attempt_at=DATE_ADD(CURRENT_TIMESTAMP,INTERVAL :delay MINUTE) WHERE id=:id");
-        $u->execute(['status'=>$final?'failed':'queued','error'=>'SMTP delivery failed. Check the PHP error log and SMTP configuration.','delay'=>$delay,'id'=>$id]);
+        $u=$this->pdo->prepare("UPDATE email_notifications SET status=:status,locked_at=NULL,last_error=:error,undefined'.$delay.' MINUTE) WHERE id=:id");
+        $u->execute(['status'=>$final?'failed':'queued','error'=>'SMTP delivery failed. Check the PHP error log and SMTP configuration.','id'=>$id]);
         return false;
     }
 }
