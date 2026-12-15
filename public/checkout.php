@@ -1,0 +1,314 @@
+<?php
+declare(strict_types=1);
+
+$services = require dirname(__DIR__) . '/app/bootstrap.php';
+$pdo = ($services['database'])();
+$config = $services['config'];
+
+use App\Core\Security;
+
+Security::startSession();
+$base = rtrim((string) $config['app']['base_url'], '/');
+if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
+    $_SESSION['cart'] = [];
+}
+$cart = $_SESSION['cart'];
+if (!$cart) {
+    header('Location: cart.php');
+    exit;
+}
+
+$customer = null;
+if (!empty($_SESSION['customer_user']['id'])) {
+    $profile = $pdo->prepare(
+        "SELECT id, email, first_name, last_name, phone
+         FROM users WHERE id = :id AND role = 'customer' AND is_active = 1 LIMIT 1"
+    );
+    $profile->execute(['id' => $_SESSION['customer_user']['id']]);
+    $customer = $profile->fetch() ?: null;
+    if (!$customer) {
+        unset($_SESSION['customer_user']);
+    }
+}
+
+$values = [
+    'first_name' => (string) ($customer['first_name'] ?? ''),
+    'last_name' => (string) ($customer['last_name'] ?? ''),
+    'email' => (string) ($customer['email'] ?? ''),
+    'phone' => (string) ($customer['phone'] ?? ''),
+    'address_line_1' => '',
+    'address_line_2' => '',
+    'city' => '',
+    'region' => '',
+    'customer_note' => '',
+];
+$error = '';
+
+function checkout_e(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function checkout_cart_items(PDO $pdo, array $cart): array
+{
+    $items = [];
+    $subtotalCents = 0;
+    foreach ($cart as $rawId => $rawQuantity) {
+        $id = filter_var((string) $rawId, FILTER_VALIDATE_INT);
+        $quantity = filter_var($rawQuantity, FILTER_VALIDATE_INT);
+        if (!$id || !$quantity || $quantity < 1) {
+            continue;
+        }
+        $statement = $pdo->prepare(
+            "SELECT id, name, sku, price, stock_quantity, track_inventory, status
+             FROM products WHERE id = :id LIMIT 1"
+        );
+        $statement->execute(['id' => $id]);
+        $product = $statement->fetch();
+        if (!$product || $product['status'] !== 'active') {
+            continue;
+        }
+        if ((int) $product['track_inventory'] === 1) {
+            $quantity = min($quantity, (int) $product['stock_quantity']);
+        } else {
+            $quantity = min($quantity, 99);
+        }
+        if ($quantity < 1) {
+            continue;
+        }
+        $unitCents = (int) round((float) $product['price'] * 100);
+        $lineCents = $unitCents * $quantity;
+        $product['quantity'] = $quantity;
+        $product['unit_cents'] = $unitCents;
+        $product['line_cents'] = $lineCents;
+        $items[] = $product;
+        $subtotalCents += $lineCents;
+    }
+    return [$items, $subtotalCents];
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    Security::requireCsrf();
+    foreach ($values as $key => $_) {
+        $values[$key] = trim((string) ($_POST[$key] ?? ''));
+    }
+
+    $email = strtolower($values['email']);
+    if ($values['first_name'] === '' || $values['last_name'] === '') {
+        $error = 'Please enter the recipient’s first and last name.';
+    } elseif (strlen($values['first_name']) > 100 || strlen($values['last_name']) > 100) {
+        $error = 'Names must each be 100 characters or fewer.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+        $error = 'Please enter a valid email address.';
+    } elseif ($values['phone'] === '' || strlen($values['phone']) > 30) {
+        $error = 'Please enter a phone number of 30 characters or fewer.';
+    } elseif ($values['address_line_1'] === '' || strlen($values['address_line_1']) > 190) {
+        $error = 'Please enter a delivery address.';
+    } elseif (strlen($values['address_line_2']) > 190) {
+        $error = 'The additional address line is too long.';
+    } elseif ($values['city'] === '' || strlen($values['city']) > 100
+        || $values['region'] === '' || strlen($values['region']) > 100) {
+        $error = 'Please enter your city and region.';
+    } elseif (strlen($values['customer_note']) > 1000) {
+        $error = 'Your order note must be 1,000 characters or fewer.';
+    } else {
+        try {
+            $pdo->beginTransaction();
+            $lockedItems = [];
+            $subtotalCents = 0;
+
+            foreach ($cart as $rawId => $rawQuantity) {
+                $id = filter_var((string) $rawId, FILTER_VALIDATE_INT);
+                $quantity = filter_var($rawQuantity, FILTER_VALIDATE_INT);
+                if (!$id || !$quantity || $quantity < 1) {
+                    continue;
+                }
+
+                $statement = $pdo->prepare(
+                    "SELECT id, name, sku, price, stock_quantity, track_inventory, status
+                     FROM products WHERE id = :id FOR UPDATE"
+                );
+                $statement->execute(['id' => $id]);
+                $product = $statement->fetch();
+
+                if (!$product || $product['status'] !== 'active') {
+                    throw new RuntimeException('One of the products in your bag is no longer available. Please review your bag.');
+                }
+                if ((int) $product['track_inventory'] === 1 && (int) $product['stock_quantity'] < $quantity) {
+                    throw new RuntimeException('The available stock for ' . $product['name'] . ' has changed. Please update your bag.');
+                }
+                $quantity = min($quantity, 99);
+                $unitCents = (int) round((float) $product['price'] * 100);
+                $lineCents = $unitCents * $quantity;
+                $product['quantity'] = $quantity;
+                $product['unit_cents'] = $unitCents;
+                $product['line_cents'] = $lineCents;
+                $lockedItems[] = $product;
+                $subtotalCents += $lineCents;
+            }
+
+            if (!$lockedItems) {
+                throw new RuntimeException('Your bag has no available products. Please return to your bag.');
+            }
+
+            $shippingAddress = [
+                'recipient_name' => trim($values['first_name'] . ' ' . $values['last_name']),
+                'phone' => $values['phone'],
+                'address_line_1' => $values['address_line_1'],
+                'address_line_2' => $values['address_line_2'],
+                'city' => $values['city'],
+                'region' => $values['region'],
+                'country_code' => 'GH',
+                'country' => 'Ghana',
+            ];
+            $customerName = $shippingAddress['recipient_name'];
+            $orderNumber = 'ORD-' . gmdate('ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
+            $subtotal = number_format($subtotalCents / 100, 2, '.', '');
+
+            $insertOrder = $pdo->prepare(
+                "INSERT INTO orders
+                    (order_number, user_id, customer_email, customer_name, customer_phone,
+                     shipping_address, subtotal, discount_total, shipping_total, grand_total,
+                     currency, status, customer_note)
+                 VALUES
+                    (:order_number, :user_id, :customer_email, :customer_name, :customer_phone,
+                     :shipping_address, :subtotal, 0.00, 0.00, :grand_total,
+                     'GHS', 'pending', :customer_note)"
+            );
+            $insertOrder->execute([
+                'order_number' => $orderNumber,
+                'user_id' => $customer ? (int) $customer['id'] : null,
+                'customer_email' => $email,
+                'customer_name' => $customerName,
+                'customer_phone' => $values['phone'],
+                'shipping_address' => json_encode($shippingAddress, JSON_THROW_ON_ERROR),
+                'subtotal' => $subtotal,
+                'grand_total' => $subtotal,
+                'customer_note' => $values['customer_note'] !== '' ? $values['customer_note'] : null,
+            ]);
+            $orderId = (int) $pdo->lastInsertId();
+
+            $insertItem = $pdo->prepare(
+                'INSERT INTO order_items
+                    (order_id, product_id, product_name, sku, unit_price, quantity, line_total)
+                 VALUES (:order_id, :product_id, :product_name, :sku, :unit_price, :quantity, :line_total)'
+            );
+            $reduceStock = $pdo->prepare(
+                'UPDATE products SET stock_quantity = stock_quantity - :quantity WHERE id = :id'
+            );
+
+            foreach ($lockedItems as $item) {
+                $insertItem->execute([
+                    'order_id' => $orderId,
+                    'product_id' => (int) $item['id'],
+                    'product_name' => $item['name'],
+                    'sku' => $item['sku'],
+                    'unit_price' => number_format($item['unit_cents'] / 100, 2, '.', ''),
+                    'quantity' => $item['quantity'],
+                    'line_total' => number_format($item['line_cents'] / 100, 2, '.', ''),
+                ]);
+                if ((int) $item['track_inventory'] === 1) {
+                    $reduceStock->execute([
+                        'quantity' => $item['quantity'],
+                        'id' => (int) $item['id'],
+                    ]);
+                }
+            }
+
+            $payment = $pdo->prepare(
+                "INSERT INTO payments (order_id, provider, amount, currency, status)
+                 VALUES (:order_id, 'cash_on_delivery', :amount, 'GHS', 'pending')"
+            );
+            $payment->execute(['order_id' => $orderId, 'amount' => $subtotal]);
+
+            $pdo->commit();
+            $_SESSION['recent_order_number'] = $orderNumber;
+            $_SESSION['cart'] = [];
+            header('Location: order-confirmation.php');
+            exit;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ($exception instanceof RuntimeException) {
+                $error = $exception->getMessage();
+            } else {
+                error_log('Checkout failed: ' . $exception->getMessage());
+                $error = 'We could not place your order just now. Your bag has been kept. Please try again.';
+            }
+        }
+    }
+}
+
+[$items, $subtotalCents] = checkout_cart_items($pdo, $_SESSION['cart']);
+if (!$items) {
+    header('Location: cart.php');
+    exit;
+}
+$subtotal = number_format($subtotalCents / 100, 2);
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#eeefed">
+    <title>Checkout — <?= checkout_e((string) $config['app']['name']) ?></title>
+    <link rel="stylesheet" href="<?= checkout_e($base) ?>/assets/css/app.css">
+    <link rel="stylesheet" href="<?= checkout_e($base) ?>/assets/css/shop.css">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="index.php"><?= checkout_e((string) $config['app']['name']) ?></a>
+    <nav aria-label="Main navigation"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a><a href="login.php">Account</a></nav>
+    <a class="header-action" href="cart.php">Back to bag</a>
+</header>
+<main class="checkout-page">
+    <div class="checkout-heading"><p class="eyebrow">ALMOST YOURS</p><h1>Checkout<span>.</span></h1><p>Tell us where to bring your order.</p></div>
+    <?php if ($error !== ''): ?><div class="auth-alert checkout-alert" role="alert"><?= checkout_e($error) ?></div><?php endif; ?>
+    <div class="checkout-layout">
+        <form method="post" action="checkout.php" class="checkout-form">
+            <input type="hidden" name="_csrf" value="<?= checkout_e(Security::csrfToken()) ?>">
+            <section class="checkout-panel">
+                <p class="eyebrow">01 / CONTACT</p><h2>Your details</h2>
+                <div class="checkout-fields-two">
+                    <label>First name<input name="first_name" autocomplete="given-name" maxlength="100" value="<?= checkout_e($values['first_name']) ?>" required></label>
+                    <label>Last name<input name="last_name" autocomplete="family-name" maxlength="100" value="<?= checkout_e($values['last_name']) ?>" required></label>
+                </div>
+                <label>Email address<input type="email" name="email" autocomplete="email" maxlength="190" value="<?= checkout_e($values['email']) ?>" required></label>
+                <label>Phone number<input type="tel" name="phone" autocomplete="tel" maxlength="30" value="<?= checkout_e($values['phone']) ?>" required></label>
+            </section>
+            <section class="checkout-panel">
+                <p class="eyebrow">02 / DELIVERY</p><h2>Where should we deliver?</h2>
+                <label>Address line 1<input name="address_line_1" autocomplete="address-line1" maxlength="190" value="<?= checkout_e($values['address_line_1']) ?>" placeholder="House number, street or area" required></label>
+                <label>Address line 2 <span class="auth-optional">OPTIONAL</span><input name="address_line_2" autocomplete="address-line2" maxlength="190" value="<?= checkout_e($values['address_line_2']) ?>" placeholder="Apartment, landmark or directions"></label>
+                <div class="checkout-fields-two">
+                    <label>City / town<input name="city" autocomplete="address-level2" maxlength="100" value="<?= checkout_e($values['city']) ?>" required></label>
+                    <label>Region<input name="region" autocomplete="address-level1" maxlength="100" value="<?= checkout_e($values['region']) ?>" placeholder="e.g. Greater Accra" required></label>
+                </div>
+                <label>Country<input value="Ghana" readonly aria-readonly="true"></label>
+                <label>Order note <span class="auth-optional">OPTIONAL</span><textarea name="customer_note" rows="3" maxlength="1000" placeholder="Anything we should know about delivery?"><?= checkout_e($values['customer_note']) ?></textarea></label>
+            </section>
+            <section class="checkout-panel payment-panel">
+                <p class="eyebrow">03 / PAYMENT</p><h2>Payment on delivery</h2>
+                <div class="payment-choice"><span class="payment-radio"></span><div><strong>Cash on delivery</strong><p>Payment is due when your order is delivered. We’ll confirm delivery arrangements with you.</p></div><span class="payment-tag">PENDING</span></div>
+            </section>
+            <button class="primary-action checkout-place-order" type="submit">Place your order <span>↗</span></button>
+            <p class="checkout-terms">By placing your order, you confirm that your contact and delivery details are correct.</p>
+        </form>
+        <aside class="checkout-summary">
+            <p class="eyebrow">YOUR ORDER</p><h2>In your bag</h2>
+            <?php foreach ($items as $item): ?>
+                <div class="checkout-summary-item"><span class="checkout-quantity"><?= (int) $item['quantity'] ?></span><span><?= checkout_e($item['name']) ?></span><strong>GH₵ <?= number_format($item['line_cents'] / 100, 2) ?></strong></div>
+            <?php endforeach; ?>
+            <div class="summary-line"><span>Subtotal</span><strong>GH₵ <?= checkout_e($subtotal) ?></strong></div>
+            <div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div>
+            <div class="summary-total"><span>Order total</span><strong>GH₵ <?= checkout_e($subtotal) ?></strong></div>
+            <p class="summary-note">No delivery fee has been added yet. We’ll contact you to confirm the delivery arrangements and any applicable fee before dispatch.</p>
+            <a class="continue-link" href="cart.php">← Return to your bag</a>
+        </aside>
+    </div>
+</main>
+<footer><span><?= checkout_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
+</body>
+</html>
