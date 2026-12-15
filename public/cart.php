@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $services=require dirname(__DIR__).'/app/bootstrap.php';$pdo=($services['database'])();$config=$services['config'];$base=rtrim((string)$config['app']['base_url'],'/');
-if(session_status()!==PHP_SESSION_ACTIVE)session_start();
+\App\Core\Security::startSession();
 if(empty($_SESSION['cart_csrf']))$_SESSION['cart_csrf']=bin2hex(random_bytes(32));
 if(!isset($_SESSION['cart'])||!is_array($_SESSION['cart']))$_SESSION['cart']=[];
 function ce(string $v):string{return htmlspecialchars($v,ENT_QUOTES,'UTF-8');}
