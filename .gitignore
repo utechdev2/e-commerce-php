@@ -1,0 +1,12 @@
+/config/config.php
+.env
+/vendor/
+/node_modules/
+/public/uploads/*
+!/public/uploads/.gitkeep
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+*.log
+.phpunit.cache/
