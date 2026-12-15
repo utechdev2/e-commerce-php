@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $pdo->commit();
         $_SESSION['admin_order_notice'] = 'Order status updated to ' . ucfirst($targetStatus) . '.'
-            . ($targetStatus === 'cancelled' ? ' Available product stock has been restored.' : '');
+            . ($targetStatus === 'cancelled' ? ' Any stock deducted at checkout has been restored.' : '');
         header('Location: order-view.php?order=' . urlencode($orderNumber));
         exit;
     } catch (DomainException|RuntimeException $exception) {
