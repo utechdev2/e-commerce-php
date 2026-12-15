@@ -16,7 +16,7 @@ if ($orderNumber === '' || !preg_match('/^ORD-[0-9]{6}-[A-F0-9]{8}$/', $orderNum
 }
 
 $statement = $pdo->prepare(
-    'SELECT order_number, customer_name, customer_email, customer_phone,
+    'SELECT order_number, user_id, customer_name, customer_email, customer_phone,
             shipping_address, subtotal, shipping_total, grand_total, currency, status, placed_at
      FROM orders WHERE order_number = :order_number LIMIT 1'
 );
@@ -34,6 +34,10 @@ $itemsQuery = $pdo->prepare(
 $itemsQuery->execute(['order_number' => $orderNumber]);
 $items = $itemsQuery->fetchAll();
 $address = json_decode((string) $order['shipping_address'], true) ?: [];
+$guestTrackingToken = (string) ($_SESSION['recent_guest_tracking_token'] ?? '');
+$guestTrackingUrl = empty($order['user_id']) && preg_match('/^[a-f0-9]{64}$/', $guestTrackingToken)
+    ? 'order-tracking.php?order=' . rawurlencode($orderNumber) . '&token=' . rawurlencode($guestTrackingToken)
+    : '';
 
 function confirmation_e(string $value): string
 {
@@ -81,7 +85,8 @@ function confirmation_e(string $value): string
             <p class="confirmation-contact"><?= confirmation_e((string) $order['customer_email']) ?></p>
         </aside>
     </div>
-    <div class="confirmation-actions"><a class="primary-action" href="index.php#departments">Continue exploring <span>↗</span></a><?php if (!empty($_SESSION['customer_user'])): ?><a class="confirmation-secondary" href="account.php">Go to your account</a><?php endif; ?></div>
+    <div class="confirmation-actions"><a class="primary-action" href="index.php#departments">Continue exploring <span>↗</span></a><?php if (!empty($order['user_id'])): ?><a class="confirmation-secondary" href="order-tracking.php?order=<?= rawurlencode($orderNumber) ?>">Track your order</a><?php elseif ($guestTrackingUrl !== ''): ?><a class="confirmation-secondary" href="<?= confirmation_e($guestTrackingUrl) ?>">Save your secure tracking link</a><?php endif; ?><?php if (!empty($_SESSION['customer_user'])): ?><a class="confirmation-secondary" href="account.php">Go to your account</a><?php endif; ?></div>
+    <?php if ($guestTrackingUrl !== ''): ?><p class="guest-tracking-note">Keep this secure tracking link. You can use it later without creating an account. Anyone with the link can view this order, so do not share it publicly.</p><?php endif; ?>
 </main>
 <footer><span><?= confirmation_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
 </body>
