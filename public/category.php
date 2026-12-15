@@ -31,6 +31,12 @@ if (!$category) {
     exit('Category not found.');
 }
 
+$departments = $pdo->query(
+    'SELECT name, slug FROM categories
+     WHERE parent_id IS NULL AND is_active = 1
+     ORDER BY sort_order, name'
+)->fetchAll();
+
 $childrenQuery = $pdo->prepare(
     'SELECT name, slug FROM categories
      WHERE parent_id = :parent_id AND is_active = 1
@@ -44,10 +50,17 @@ $productsQuery = $pdo->prepare(
             p.stock_quantity, pi.image_path, pi.alt_text
      FROM products p
      LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = 1
-     WHERE p.category_id = :category_id AND p.status = \'active\'
+     WHERE (p.category_id = :category_id OR p.category_id IN (
+                SELECT child.id FROM categories child
+                WHERE child.parent_id = :child_parent_id AND child.is_active = 1
+           ))
+       AND p.status = \'active\'
      ORDER BY p.is_featured DESC, p.published_at DESC, p.created_at DESC'
 );
-$productsQuery->execute(['category_id' => $category['id']]);
+$productsQuery->execute([
+    'category_id' => $category['id'],
+    'child_parent_id' => $category['id'],
+]);
 $products = $productsQuery->fetchAll();
 
 $parent = null;
@@ -70,9 +83,10 @@ if ($category['parent_id'] !== null) {
 <header class="site-header">
     <a class="brand" href="index.php"><?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></a>
     <nav aria-label="Main navigation">
-        <a href="category.php?slug=beauty-cosmetics">Beauty</a>
-        <a href="category.php?slug=fashion-clothing">Fashion</a>
-        <a href="index.php#story">Our story</a>
+        <?php foreach ($departments as $department): ?>
+            <a href="category.php?slug=<?= e($department['slug']) ?>"><?= e($department['name']) ?></a>
+        <?php endforeach; ?>
+        <a href="index.php#our-story">Our story</a>
     </nav>
     <a class="header-action" href="index.php#departments">Back to home</a>
 </header>
@@ -123,6 +137,6 @@ if ($category['parent_id'] !== null) {
         </section>
     <?php endif; ?>
 </main>
-<footer><span><?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></span><span>Beauty · Fashion · More to come</span></footer>
+<footer><span><?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></span><span>Beauty · Fashion · Accessories · Home</span></footer>
 </body>
 </html>
