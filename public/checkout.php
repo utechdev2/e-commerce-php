@@ -227,10 +227,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'grand_total' => $subtotal,
             ];
             (new EmailNotificationQueue($pdo, $config))->queueOrderPlaced($orderId, $notificationOrder, $lockedItems, $trackingUrl);
-            $inApp = new InAppNotification($pdo);
-            $inApp->admin('new_order', 'New order received', $orderNumber . ' · GH₵ ' . $subtotal, $base . '/admin/order-view.php?order=' . rawurlencode($orderNumber), $orderId);
-            if ($customer) {
-                $inApp->customer((int) $customer['id'], 'order_placed', 'Your order is received', 'We have received ' . $orderNumber . ' and will keep you updated.', $base . '/order-tracking.php?order=' . rawurlencode($orderNumber), $orderId);
+            try {
+                $inApp = new InAppNotification($pdo);
+                $inApp->admin('new_order', 'New order received', $orderNumber . ' · GH₵ ' . $subtotal, $base . '/admin/order-view.php?order=' . rawurlencode($orderNumber), $orderId);
+                if ($customer) {
+                    $inApp->customer((int) $customer['id'], 'order_placed', 'Your order is received', 'We have received ' . $orderNumber . ' and will keep you updated.', $base . '/order-tracking.php?order=' . rawurlencode($orderNumber), $orderId);
+                }
+            } catch (Throwable $notificationError) {
+                error_log('In-app order notification failed: ' . $notificationError->getMessage());
             }
 
             $_SESSION['recent_order_number'] = $orderNumber;
