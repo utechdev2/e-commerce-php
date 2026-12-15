@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+$services = require dirname(__DIR__, 2) . '/app/bootstrap.php';
+$config = $services['config'];
+$pdo = ($services['database'])();
+
+use App\Core\Security;
+
+Security::startSession();
+
+function admin_url(string $path = ''): string
+{
+    global $config;
+    return rtrim((string) ($config['app']['base_url'] ?? ''), '/') . '/admin/' . ltrim($path, '/');
+}
+
+function admin_e(string|int|float|null $value): string
+{
+    return Security::escape($value);
+}
+
+function admin_header(string $title, array $user): void
+{
+    ?>
+    <!doctype html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title><?= admin_e($title) ?> — Store Admin</title>
+        <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css')) ?>">
+    </head>
+    <body class="admin-body">
+    <aside class="admin-sidebar">
+        <a class="admin-brand" href="<?= admin_e(admin_url('index.php')) ?>">STORE<span>ADMIN</span></a>
+        <p class="sidebar-label">WORKSPACE</p>
+        <a href="<?= admin_e(admin_url('index.php')) ?>">Overview</a>
+        <a href="<?= admin_e(admin_url('products.php')) ?>">Products</a>
+        <a href="<?= admin_e(admin_url('categories.php')) ?>">Categories</a>
+        <a href="<?= admin_e(admin_url('orders.php')) ?>">Orders</a>
+        <div class="sidebar-bottom">
+            <span><?= admin_e(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?></span>
+            <a href="<?= admin_e(admin_url('logout.php')) ?>">Sign out</a>
+            <a href="<?= admin_e(rtrim((string) ($GLOBALS['config']['app']['base_url'] ?? ''), '/') . '/') ?>" target="_blank" rel="noopener">View storefront ↗</a>
+        </div>
+    </aside>
+    <main class="admin-main">
+        <header class="admin-topbar"><span>Store management</span><span><?= admin_e($user['email'] ?? '') ?></span></header>
+        <div class="admin-content">
+            <div class="page-heading"><div><p class="admin-eyebrow">CONTROL CENTRE</p><h1><?= admin_e($title) ?></h1></div></div>
+    <?php
+}
+
+function admin_footer(): void
+{
+    ?>
+        </div>
+    </main>
+    </body>
+    </html>
+    <?php
+}
