@@ -116,3 +116,27 @@ button,.button,.form-submit,.auth-submit{
   .department-card{border-radius:22px}
   .product-image{border-radius:16px}
 }
+
+
+/* Compact department cards and responsive navigation */
+.department-grid{max-width:1120px;margin:0 auto;gap:16px}
+.department-card{min-height:340px;padding:23px}
+.department-content>span:first-child{font-size:clamp(30px,3.5vw,46px)}
+.menu-toggle{display:none;align-items:center;justify-content:center;flex-direction:column;gap:5px;width:44px;height:44px;padding:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;border-radius:var(--radius-pill)}
+.menu-toggle span{display:block;width:17px;height:2px;background:currentColor;border-radius:2px;transition:transform .2s ease,opacity .2s ease}
+.menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+@media(max-width:700px){
+  .site-header{position:relative;z-index:20}
+  .site-header .menu-toggle{display:flex}
+  .site-header .main-nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;gap:0;padding:9px;background:rgba(247,247,245,.98);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 36px rgba(41,39,37,.12)}
+  .site-header .main-nav.is-open{display:flex}
+  .site-header .main-nav a{padding:14px 13px;font-size:13px;border-radius:12px}
+  .site-header .main-nav a:hover{background:rgba(167,95,104,.09)}
+  .department-grid{grid-template-columns:1fr;max-width:520px;gap:12px}
+  .department-card{min-height:260px;padding:21px}
+}
+@media(min-width:701px) and (max-width:900px){
+  .department-card{min-height:300px}
+}
