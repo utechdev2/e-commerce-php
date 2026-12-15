@@ -51,3 +51,13 @@
   .welcome-panel,.stat-card,.admin-panel{border-radius:var(--radius-lg)}
   .login-card{border-radius:var(--radius-lg);padding:32px 24px}
 }
+
+
+/* Order detail view */
+.order-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+.order-detail-card{padding:23px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.order-detail-card h3{font-size:18px;margin:8px 0}
+.order-detail-card p{font-size:12px;line-height:1.8;color:var(--muted)}
+.order-detail-card .admin-eyebrow{font-size:9px;letter-spacing:.13em;margin:18px 0 6px}
+.order-detail-card .admin-eyebrow:first-child{margin-top:0}
+@media(max-width:760px){.order-detail-grid{grid-template-columns:1fr}}
