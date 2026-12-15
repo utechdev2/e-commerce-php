@@ -26,6 +26,31 @@ $status = (string) ($_POST['status'] ?? 'draft');
 $short = trim((string) ($_POST['short_description'] ?? ''));
 $description = trim((string) ($_POST['description'] ?? ''));
 $errors = [];
+$variantRows = [];
+$variantSkus = [];
+$variantInputs = $_POST['variant_sku'] ?? [];
+foreach ($variantInputs as $index => $rawVariantSku) {
+    $variantSku = strtoupper(trim((string) $rawVariantSku));
+    $optionRaw = trim((string) (($_POST['variant_options'] ?? [])[$index] ?? ''));
+    $adjustment = filter_var(($_POST['variant_price_adjustment'] ?? [])[$index] ?? '0', FILTER_VALIDATE_FLOAT);
+    $variantStock = filter_var(($_POST['variant_stock'] ?? [])[$index] ?? '0', FILTER_VALIDATE_INT);
+    $variantId = filter_var(($_POST['variant_id'] ?? [])[$index] ?? '0', FILTER_VALIDATE_INT);
+    $variantActive = (int) (($_POST['variant_active'] ?? [])[$index] ?? 1) === 1 ? 1 : 0;
+    if ($variantSku === '' && $optionRaw === '') continue;
+    if ($variantSku === '' || mb_strlen($variantSku) > 80) { $errors[] = 'Every variant needs a SKU of 80 characters or fewer.'; continue; }
+    if ($adjustment === false || $variantStock === false || $variantStock < 0) { $errors[] = 'Check the price adjustment and stock for each variant.'; continue; }
+    $optionValues = [];
+    foreach (explode(',', $optionRaw) as $pair) {
+        $parts = explode('=', trim($pair), 2);
+        if (count($parts) !== 2 || trim($parts[0]) === '' || trim($parts[1]) === '') { $errors[] = 'Use option format such as Size=Medium, Colour=Black.'; $optionValues = []; break; }
+        $optionValues[trim($parts[0])] = trim($parts[1]);
+    }
+    if (!$optionValues) continue;
+    if (isset($variantSkus[$variantSku])) $errors[] = 'Variant SKUs must be unique within this product.';
+    $variantSkus[$variantSku] = true;
+    $variantRows[] = ['id' => max(0, (int) $variantId), 'sku' => $variantSku, 'options' => $optionValues, 'adjustment' => $adjustment, 'stock' => $variantStock, 'active' => $variantActive];
+}
+
 
 if ($name === '' || mb_strlen($name) > 190) $errors[] = 'Enter a product name (maximum 190 characters).';
 if ($sku === '' || mb_strlen($sku) > 80) $errors[] = 'Enter a valid SKU (maximum 80 characters).';
@@ -111,6 +136,33 @@ try {
     $save = $pdo->prepare($sql);
     $save->execute($values);
     $productId = $id ?: (int) $pdo->lastInsertId();
+
+
+    $deactivateVariants = $pdo->prepare('UPDATE product_variants SET is_active = 0 WHERE product_id = :product_id');
+    $deactivateVariants->execute(['product_id' => $productId]);
+    foreach ($variantRows as $variant) {
+        if ($variant['id'] > 0) {
+            $variantSave = $pdo->prepare(
+                'UPDATE product_variants SET sku=:sku, option_values=:options, price_adjustment=:adjustment,
+                 stock_quantity=:stock, is_active=:active WHERE id=:id AND product_id=:product_id'
+            );
+            $variantSave->execute([
+                'sku' => $variant['sku'], 'options' => json_encode($variant['options'], JSON_THROW_ON_ERROR),
+                'adjustment' => $variant['adjustment'], 'stock' => $variant['stock'],
+                'active' => $variant['active'], 'id' => $variant['id'], 'product_id' => $productId,
+            ]);
+        } else {
+            $variantSave = $pdo->prepare(
+                'INSERT INTO product_variants (product_id,sku,option_values,price_adjustment,stock_quantity,is_active)
+                 VALUES (:product_id,:sku,:options,:adjustment,:stock,:active)'
+            );
+            $variantSave->execute([
+                'product_id' => $productId, 'sku' => $variant['sku'],
+                'options' => json_encode($variant['options'], JSON_THROW_ON_ERROR),
+                'adjustment' => $variant['adjustment'], 'stock' => $variant['stock'], 'active' => $variant['active'],
+            ]);
+        }
+    }
 
     $uploadDir = dirname(__DIR__) . '/uploads/products';
     if ($validUploads && !is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
