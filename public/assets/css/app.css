@@ -225,12 +225,8 @@ button,.button,.form-submit,.auth-submit{
  .home-story-copy{padding:45px}
 }
 @media(max-width:700px){
- .home-page .site-header{width:calc(100% - 16px);margin:0 8px;height:70px;grid-template-columns:1fr auto auto;gap:10px;padding:0 16px}
+ .home-page .site-header{width:calc(100% - 16px);margin:0 8px;height:70px;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;padding:0 16px}
  .home-page .brand{font-size:22px}
- .home-page .menu-toggle{display:flex}
- .home-page .main-nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;gap:0;padding:9px;background:rgba(247,247,245,.98);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 36px rgba(41,39,37,.12)}
- .home-page .main-nav.is-open{display:flex}
- .home-page .main-nav a{padding:14px 13px;font-size:13px;border-radius:12px}
  .header-tools{gap:10px}
  .account-link{display:none}
  .bag-link{padding:8px 10px;font-size:11px}
