@@ -95,12 +95,12 @@ $trendRows = $trend->fetchAll();
 
 $bestSellers = $pdo->prepare(
     "SELECT oi.product_name, oi.sku, SUM(oi.quantity) AS units_sold,
-            SUM(oi.line_total) AS item_value, COUNT(DISTINCT oi.order_id) AS orders_count
+            SUM(oi.line_total) AS item_value, COUNT(DISTINCT oi.order_id) AS orders_count, o.currency
      FROM order_items oi
      INNER JOIN orders o ON o.id = oi.order_id
      WHERE o.placed_at >= :from_date AND o.placed_at < :until_date
        AND o.status NOT IN ('cancelled', 'refunded')
-     GROUP BY oi.product_id, oi.product_name, oi.sku
+     GROUP BY oi.product_id, oi.product_name, oi.sku, o.currency
      ORDER BY units_sold DESC, item_value DESC LIMIT 10"
 );
 $bestSellers->execute($params);
@@ -108,14 +108,14 @@ $bestSellerRows = $bestSellers->fetchAll();
 
 $categorySales = $pdo->prepare(
     "SELECT c.name AS category_name, SUM(oi.quantity) AS units_sold,
-            SUM(oi.line_total) AS item_value, COUNT(DISTINCT oi.order_id) AS orders_count
+            SUM(oi.line_total) AS item_value, COUNT(DISTINCT oi.order_id) AS orders_count, o.currency
      FROM order_items oi
      INNER JOIN orders o ON o.id = oi.order_id
      INNER JOIN products p ON p.id = oi.product_id
      INNER JOIN categories c ON c.id = p.category_id
      WHERE o.placed_at >= :from_date AND o.placed_at < :until_date
        AND o.status NOT IN ('cancelled', 'refunded')
-     GROUP BY c.id, c.name ORDER BY item_value DESC LIMIT 10"
+     GROUP BY c.id, c.name, o.currency ORDER BY item_value DESC LIMIT 10"
 );
 $categorySales->execute($params);
 $categoryRows = $categorySales->fetchAll();
@@ -130,11 +130,11 @@ $statusRows = $statusQuery->fetchAll();
 
 $customerQuery = $pdo->prepare(
     "SELECT customer_name, customer_email, COUNT(*) AS order_count,
-            SUM(grand_total) AS order_value, MAX(placed_at) AS latest_order
+            SUM(grand_total) AS order_value, MAX(placed_at) AS latest_order, currency
      FROM orders
      WHERE placed_at >= :from_date AND placed_at < :until_date
        AND status NOT IN ('cancelled', 'refunded')
-     GROUP BY customer_email, customer_name
+     GROUP BY customer_email, customer_name, currency
      ORDER BY order_count DESC, order_value DESC LIMIT 10"
 );
 $customerQuery->execute($params);
@@ -209,12 +209,12 @@ admin_header('Store analytics', $user);
 <div class="analytics-two-column">
     <section class="admin-panel analytics-section"><div class="panel-heading"><div><p class="admin-eyebrow">PRODUCT PERFORMANCE</p><h2>Best-selling products</h2></div></div>
         <?php if (!$bestSellerRows): ?><div class="empty-admin"><p>No product sales in this period.</p></div><?php else: ?><div class="table-wrap"><table><thead><tr><th>Product</th><th>Units</th><th>Orders</th><th>Item value</th></tr></thead><tbody>
-        <?php foreach ($bestSellerRows as $row): ?><tr><td><strong><?= admin_e($row['product_name']) ?></strong><small class="analytics-subline"><?= admin_e($row['sku']) ?></small></td><td><?= number_format((int) $row['units_sold']) ?></td><td><?= number_format((int) $row['orders_count']) ?></td><td><?= number_format((float) $row['item_value'], 2) ?></td></tr><?php endforeach; ?>
+        <?php foreach ($bestSellerRows as $row): ?><tr><td><strong><?= admin_e($row['product_name']) ?></strong><small class="analytics-subline"><?= admin_e($row['sku']) ?></small></td><td><?= number_format((int) $row['units_sold']) ?></td><td><?= number_format((int) $row['orders_count']) ?></td><td><?= admin_e($row['currency']) ?> <?= number_format((float) $row['item_value'], 2) ?></td></tr><?php endforeach; ?>
         </tbody></table></div><?php endif; ?>
     </section>
     <section class="admin-panel analytics-section"><div class="panel-heading"><div><p class="admin-eyebrow">DEPARTMENT PERFORMANCE</p><h2>Sales by category</h2></div></div>
         <?php if (!$categoryRows): ?><div class="empty-admin"><p>No category sales in this period.</p></div><?php else: ?><div class="table-wrap"><table><thead><tr><th>Category</th><th>Units</th><th>Item value</th></tr></thead><tbody>
-        <?php foreach ($categoryRows as $row): ?><tr><td><?= admin_e($row['category_name']) ?></td><td><?= number_format((int) $row['units_sold']) ?></td><td><?= number_format((float) $row['item_value'], 2) ?></td></tr><?php endforeach; ?>
+        <?php foreach ($categoryRows as $row): ?><tr><td><?= admin_e($row['category_name']) ?></td><td><?= number_format((int) $row['units_sold']) ?></td><td><?= admin_e($row['currency']) ?> <?= number_format((float) $row['item_value'], 2) ?></td></tr><?php endforeach; ?>
         </tbody></table></div><?php endif; ?>
     </section>
 </div>
@@ -227,7 +227,7 @@ admin_header('Store analytics', $user);
     </section>
     <section class="admin-panel analytics-section"><div class="panel-heading"><div><p class="admin-eyebrow">CUSTOMER RELATIONSHIPS</p><h2>Top customers</h2></div></div>
         <?php if (!$customerRows): ?><div class="empty-admin"><p>No customer activity in this period.</p></div><?php else: ?><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Orders</th><th>Order value</th></tr></thead><tbody>
-        <?php foreach ($customerRows as $row): ?><tr><td><strong><?= admin_e($row['customer_name']) ?></strong><small class="analytics-subline"><?= admin_e($row['customer_email']) ?></small></td><td><?= number_format((int) $row['order_count']) ?></td><td><?= number_format((float) $row['order_value'], 2) ?></td></tr><?php endforeach; ?>
+        <?php foreach ($customerRows as $row): ?><tr><td><strong><?= admin_e($row['customer_name']) ?></strong><small class="analytics-subline"><?= admin_e($row['customer_email']) ?></small></td><td><?= number_format((int) $row['order_count']) ?></td><td><?= admin_e($row['currency']) ?> <?= number_format((float) $row['order_value'], 2) ?></td></tr><?php endforeach; ?>
         </tbody></table></div><?php endif; ?>
     </section>
 </div>
