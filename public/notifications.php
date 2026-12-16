@@ -47,6 +47,7 @@ $items = $statement->fetchAll();
 $total = count($items);
 $unread = count(array_filter($items, static fn (array $item): bool => $item['read_at'] === null));
 $read = $total - $unread;
+$latestNotificationId = $items ? (int) max(array_column($items, 'id')) : 0;
 
 function note_e(string $value): string
 {
@@ -74,7 +75,7 @@ $base = rtrim((string) $config['app']['base_url'], '/');
     <link rel="stylesheet" href="<?= $base ?>/assets/css/app.css">
     <link rel="stylesheet" href="<?= $base ?>/assets/css/shop.css">
 </head>
-<body>
+<body data-notifications-endpoint="notifications-feed.php" data-notification-unread="<?= $unread ?>" data-notification-last-id="<?= $latestNotificationId ?>">
 <header class="site-header">
     <a class="brand" href="index.php"><?= note_e($config['app']['name']) ?></a>
     <nav><a href="account.php">My account</a><a href="cart.php">Your bag</a></nav>
@@ -116,7 +117,7 @@ $base = rtrim((string) $config['app']['base_url'], '/');
             <div class="notification-controls">
                 <div class="notification-tabs" role="group" aria-label="Filter notifications">
                     <button type="button" class="is-active" data-notification-filter="all">All <span><?= $total ?></span></button>
-                    <button type="button" data-notification-filter="unread">Unread <span><?= $unread ?></span></button>
+                    <button type="button" data-notification-filter="unread">Unread <span data-live-unread><?= $unread ?></span></button>
                     <button type="button" data-notification-filter="read">Read <span><?= $read ?></span></button>
                 </div>
                 <label class="notification-search">
