@@ -117,7 +117,7 @@ $base = rtrim((string) $config['app']['base_url'], '/');
             <div class="notification-controls">
                 <div class="notification-tabs" role="group" aria-label="Filter notifications">
                     <button type="button" class="is-active" data-notification-filter="all">All <span><?= $total ?></span></button>
-                    <button type="button" data-notification-filter="unread">Unread <span data-live-unread><?= $unread ?></span></button>
+                    <button type="button" data-notification-filter="unread">Unread <strong data-live-unread><?= $unread ?></strong></button>
                     <button type="button" data-notification-filter="read">Read <span><?= $read ?></span></button>
                 </div>
                 <label class="notification-search">
