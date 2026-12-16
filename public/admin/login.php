@@ -64,5 +64,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <button class="admin-button" type="submit">Sign in to dashboard</button>
         <a class="back-store" href="../index.php">← Back to store</a>
     </form>
-</body>
+<script src="../assets/js/app.js" defer></script></body>
 </html>
