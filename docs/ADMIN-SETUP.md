@@ -36,7 +36,9 @@ Visit:
 - Enter a unique SKU, product name, category, price and stock.
 - Choose Draft to keep a product hidden, or Active to publish it.
 - Upload JPG, PNG or WebP images (maximum 5 MB each).
+- Add optional variants in the **Product variants** section. Use option text such as `Size=Medium, Colour=Black`; assign each option a unique SKU, optional price adjustment and its own stock quantity.
 - Save the product. The first uploaded image is set as the primary image.
+- Products with active variants require the shopper to select an available option. The selected options and variant SKU are saved with the order, and stock is deducted/restored against that variant.
 
 ## 6. Manage inventory
 
@@ -48,10 +50,14 @@ Visit:
 
 Before using Inventory for the first time, import `database/migrations/20261216_product_inventory_movements.sql` into the existing `ecommerce_php` database using phpMyAdmin.
 
+## In-app notifications
+
+Before opening the notification centre, import `database/migrations/20261217_in_app_notifications.sql` into the existing `ecommerce_php` database using phpMyAdmin. The admin sidebar then displays an unread count and **Notifications** lists new orders and customer order-status activity. Customers with accounts can open `notifications.php` to review order updates and mark them as read. Guest shoppers continue to receive email updates and can use their private order-tracking link.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
 - The admin routes require an authenticated admin or manager account.
 - Product creation uses server-side validation, CSRF protection, prepared statements and randomized upload filenames.
-- Category editing and order fulfilment actions are intentionally not enabled yet; those are separate implementation steps.
+- The storefront uses a branded navigation loader for internal page changes and form submissions. It respects browser back/forward navigation and reduced-motion preferences.
 - For production, use HTTPS, disable PHP error display, configure backups and review server upload limits and file permissions.
