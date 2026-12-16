@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/_init.php';
-use App\\Core\\Security;
+use App\Core\\Security;
 $user=Security::requireAdmin();
 if($_SERVER['REQUEST_METHOD']==='POST'){Security::requireCsrf();$id=filter_input(INPUT_POST,'notification_id',FILTER_VALIDATE_INT);if($id){$s=$pdo->prepare("UPDATE in_app_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=:id AND audience='admin'");$s->execute(['id'=>$id]);}elseif(($_POST['action']??'')==='read_all'){$pdo->exec("UPDATE in_app_notifications SET read_at=CURRENT_TIMESTAMP WHERE audience='admin' AND read_at IS NULL");}header('Location: notifications.php');exit;}
 $items=$pdo->query("SELECT n.id,n.notification_type,n.title,n.message,n.target_url,n.read_at,n.created_at,o.order_number FROM in_app_notifications n LEFT JOIN orders o ON o.id=n.related_order_id WHERE n.audience='admin' ORDER BY n.created_at DESC LIMIT 150")->fetchAll();
