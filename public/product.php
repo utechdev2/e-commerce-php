@@ -20,6 +20,47 @@ if ($customerUserId > 0) {
     $wishlistCheck->execute(['user_id' => $customerUserId, 'product_id' => (int) $p['id']]);
     $isWishlisted = (bool) $wishlistCheck->fetchColumn();
 }
+$reviewMessage = '';
+$reviewError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['review_action'] ?? '') === 'submit') {
+    \\App\\Core\\Security::requireCsrf();
+    if ($customerUserId < 1) {
+        $reviewError = 'Please sign in before submitting a review.';
+    } else {
+        $reviewOrderId = filter_input(INPUT_POST, 'review_order_id', FILTER_VALIDATE_INT) ?: 0;
+        $reviewRating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT) ?: 0;
+        $reviewTitle = trim((string) ($_POST['review_title'] ?? ''));
+        $reviewText = trim((string) ($_POST['review_text'] ?? ''));
+        $eligible = $pdo->prepare("SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id=o.id WHERE o.id=:order_id AND o.user_id=:user_id AND o.status='delivered' AND oi.product_id=:product_id LIMIT 1");
+        $eligible->execute(['order_id'=>$reviewOrderId,'user_id'=>$customerUserId,'product_id'=>(int)$p['id']]);
+        if (!$eligible->fetchColumn()) {
+            $reviewError = 'Choose a delivered order that contains this product.';
+        } elseif ($reviewRating < 1 || $reviewRating > 5 || $reviewTitle === '' || mb_strlen($reviewTitle) > 120 || $reviewText === '' || mb_strlen($reviewText) > 3000) {
+            $reviewError = 'Please provide a rating, a title (up to 120 characters) and a review (up to 3,000 characters).';
+        } else {
+            try {
+                $insertReview = $pdo->prepare("INSERT INTO product_reviews (product_id,user_id,order_id,rating,title,review_text) VALUES (:product_id,:user_id,:order_id,:rating,:title,:review_text)");
+                $insertReview->execute(['product_id'=>(int)$p['id'],'user_id'=>$customerUserId,'order_id'=>$reviewOrderId,'rating'=>$reviewRating,'title'=>$reviewTitle,'review_text'=>$reviewText]);
+                $reviewMessage = 'Thank you. Your review has been submitted for moderation.';
+            } catch (\\PDOException $exception) {
+                if ($exception->getCode() === '23000') $reviewError = 'You have already reviewed this product for that order.';
+                else throw $exception;
+            }
+        }
+    }
+}
+$approvedReviewQuery = $pdo->prepare("SELECT r.rating,r.title,r.review_text,r.created_at,u.first_name FROM product_reviews r JOIN users u ON u.id=r.user_id WHERE r.product_id=:product_id AND r.status='approved' ORDER BY r.created_at DESC LIMIT 30");
+$approvedReviewQuery->execute(['product_id'=>(int)$p['id']]);
+$approvedReviews = $approvedReviewQuery->fetchAll();
+$ratingSummaryQuery = $pdo->prepare("SELECT COUNT(*) review_count, COALESCE(AVG(rating),0) average_rating FROM product_reviews WHERE product_id=:product_id AND status='approved'");
+$ratingSummaryQuery->execute(['product_id'=>(int)$p['id']]);
+$ratingSummary = $ratingSummaryQuery->fetch();
+$eligibleOrders = [];
+if ($customerUserId > 0) {
+    $eligibleQuery = $pdo->prepare("SELECT o.id,o.order_number,o.placed_at FROM orders o JOIN order_items oi ON oi.order_id=o.id LEFT JOIN product_reviews r ON r.order_id=o.id AND r.product_id=oi.product_id AND r.user_id=o.user_id WHERE o.user_id=:user_id AND o.status='delivered' AND oi.product_id=:product_id AND r.id IS NULL ORDER BY o.placed_at DESC");
+    $eligibleQuery->execute(['user_id'=>$customerUserId,'product_id'=>(int)$p['id']]);
+    $eligibleOrders = $eligibleQuery->fetchAll();
+}
 $max=(int)$p['track_inventory']===1?max(1,(int)$p['stock_quantity']):99;
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eeefed"><title><?=pe($p['name'])?> — <?=pe($config['app']['name'])?></title><link rel="stylesheet" href="<?=pe($base)?>/assets/css/app.css"><link rel="stylesheet" href="<?=pe($base)?>/assets/css/shop.css"></head><body>
@@ -32,7 +73,11 @@ $max=(int)$p['track_inventory']===1?max(1,(int)$p['stock_quantity']):99;
 <p class="availability <?=$available?'is-available':'is-unavailable'?>"><span></span><?=$available?($variants?((int)$p['track_inventory']===1?'Choose an available option':'Choose your option'):((int)$p['track_inventory']===1?((int)$p['stock_quantity']<=5?'Only '.(int)$p['stock_quantity'].' left in stock':'Available now'):'Available to order')):'Currently sold out'?></p>
 <?php if ($customerUserId > 0): ?><form class="product-wishlist-form" method="post" action="wishlist.php"><input type="hidden" name="_csrf" value="<?=pe(\App\Core\Security::csrfToken())?>"><input type="hidden" name="product_id" value="<?=(int)$p['id']?>"><input type="hidden" name="return_slug" value="<?=pe($slug)?>"><input type="hidden" name="action" value="<?=$isWishlisted?'remove':'add'?>"><button type="submit" class="product-wishlist-button <?=$isWishlisted?'is-saved':''?>"><?=$isWishlisted?'♥ Saved to wishlist':'♡ Save to wishlist'?></button></form><?php else: ?><a class="product-wishlist-login" href="login.php">Sign in to save this item ♡</a><?php endif; ?>
 <?php if($available):?><form class="add-to-cart-form" method="post" action="cart.php"><input type="hidden" name="_csrf" value="<?=pe($_SESSION['cart_csrf'])?>"><input type="hidden" name="action" value="add"><input type="hidden" name="product_id" value="<?=(int)$p['id']?>"><?php if($variants):?><label for="variant_id">Choose your option</label><select id="variant_id" name="variant_id" required><option value="">Select an option</option><?php foreach($variants as $variant):$options=json_decode((string)$variant['option_values'],true)?:[];?><option value="<?=(int)$variant['id']?>" data-price="<?=number_format((float)$p['price']+(float)$variant['price_adjustment'],2,'.','')?>" data-stock="<?= (int)$p['track_inventory'] === 1 ? (int)$variant['stock_quantity'] : 99 ?>" <?=((int)$p['track_inventory']===1&&(int)$variant['stock_quantity']<1?'disabled':'')?>><?=pe(implode(' · ',array_map(fn($k,$v)=>$k.': '.$v,array_keys($options),array_values($options))))?><?=((int)$variant['stock_quantity']<1?' — Sold out':'')?></option><?php endforeach;?></select><?php endif;?><label for="quantity">Quantity</label><div class="purchase-row"><input id="quantity" type="number" name="quantity" min="1" max="<?=$max?>" value="1" required><button class="primary-action" type="submit">Add to bag <span>↗</span></button></div></form><?php else:?><button class="primary-action is-disabled" disabled>Currently unavailable</button><?php endif;?>
-<div class="detail-rule"></div><div class="product-description"><h2>About this piece</h2><p><?=$p['description']?nl2br(pe($p['description'])):'Thoughtfully selected and ready to become part of your everyday favourites.'?></p></div><div class="product-assurance"><span>Secure shopping</span><span>Carefully selected</span><span>Customer support</span></div></section></div>
+<div class="detail-rule"></div><div class="product-rating-summary"><span class="rating-stars"><?= $ratingSummary['review_count'] ? str_repeat('★', (int) round((float)$ratingSummary['average_rating']) ) . str_repeat('☆', 5-(int)round((float)$ratingSummary['average_rating'])) : '☆☆☆☆☆' ?></span><strong><?= number_format((float)$ratingSummary['average_rating'],1) ?></strong><span><?= (int)$ratingSummary['review_count'] ?> customer review<?= (int)$ratingSummary['review_count'] === 1 ? '' : 's' ?></span></div><div class="product-description"><h2>About this piece</h2><p><?=$p['description']?nl2br(pe($p['description'])):'Thoughtfully selected and ready to become part of your everyday favourites.'?></p></div><div class="product-assurance"><span>Secure shopping</span><span>Carefully selected</span><span>Customer support</span></div></section></div>
+<section class="product-reviews" id="reviews"><div class="section-heading"><div><p class="eyebrow">CUSTOMER EXPERIENCES</p><h2>Reviews &amp; ratings</h2><p>Only customers with a delivered order can submit a review. Published reviews are moderated.</p></div><span class="product-reviews-score"><?= number_format((float)$ratingSummary['average_rating'],1) ?> / 5</span></div>
+<?php if($reviewMessage): ?><p class="review-feedback is-success"><?= pe($reviewMessage) ?></p><?php endif; ?><?php if($reviewError): ?><p class="review-feedback is-error"><?= pe($reviewError) ?></p><?php endif; ?>
+<?php if($customerUserId > 0 && $eligibleOrders): ?><form class="product-review-form" method="post" action="product.php?slug=<?= pe($slug) ?>#reviews"><input type="hidden" name="_csrf" value="<?= pe(\\App\\Core\\Security::csrfToken()) ?>"><input type="hidden" name="review_action" value="submit"><h3>Share your experience</h3><label>Delivered order<select name="review_order_id" required><?php foreach($eligibleOrders as $eligibleOrder): ?><option value="<?= (int)$eligibleOrder['id'] ?>"><?= pe($eligibleOrder['order_number']) ?> · <?= pe(date('d M Y', strtotime((string)$eligibleOrder['placed_at']))) ?></option><?php endforeach; ?></select></label><label>Rating<select name="rating" required><option value="">Choose a rating</option><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Fair</option><option value="1">★☆☆☆☆ — Poor</option></select></label><label>Review title<input name="review_title" maxlength="120" required></label><label>Your review<textarea name="review_text" rows="5" maxlength="3000" required></textarea></label><button class="primary-action" type="submit">Submit review <span>↗</span></button><p class="review-form-note">Your review will appear after it has been approved by our team.</p></form><?php elseif($customerUserId < 1): ?><p class="review-prompt"><a href="login.php">Sign in</a> to leave a review after your order has been delivered.</p><?php else: ?><p class="review-prompt">Reviews are available after a product has been delivered to you. If you've already reviewed your delivered orders, thank you for sharing your experience.</p><?php endif; ?>
+<div class="product-review-list"><?php if(!$approvedReviews): ?><p class="review-prompt">There are no published reviews yet. Be the first eligible customer to share your experience.</p><?php else: ?><?php foreach($approvedReviews as $review): ?><article class="product-review"><div class="product-review-top"><span class="rating-stars"><?= str_repeat('★',(int)$review['rating']) . str_repeat('☆',5-(int)$review['rating']) ?></span><time><?= pe(date('d M Y',strtotime((string)$review['created_at']))) ?></time></div><h3><?= pe($review['title']) ?></h3><p><?= nl2br(pe($review['review_text'])) ?></p><span class="review-author"><?= pe($review['first_name']) ?> · Verified purchase</span></article><?php endforeach; ?><?php endif; ?></div></section>
 <?php if($related):?><section class="related-products"><div class="section-heading"><div><p class="eyebrow">KEEP EXPLORING</p><h2>You may also like</h2></div><a href="category.php?slug=<?=pe($p['category_slug'])?>">View collection ↗</a></div><div class="product-grid"><?php foreach($related as $r):?><article class="product-card"><a class="product-image" href="product.php?slug=<?=pe($r['slug'])?>"><?php if($r['image_path']):?><img src="<?=pe($base.'/'.ltrim($r['image_path'],'/'))?>" alt="<?=pe($r['alt_text']?:$r['name'])?>" loading="lazy"><?php else:?><span class="image-placeholder">Product image<br>coming soon</span><?php endif;?></a><div class="product-info"><h2><a href="product.php?slug=<?=pe($r['slug'])?>"><?=pe($r['name'])?></a></h2><div class="product-price">GH₵ <?=number_format((float)$r['price'],2)?></div></div></article><?php endforeach;?></div></section><?php endif;?></main><footer><span><?=pe($config['app']['name'])?></span><span>Beauty · Fashion · More to come</span></footer>
 <script>
 document.querySelectorAll('.product-thumbnail').forEach(b=>b.addEventListener('click',()=>{const m=document.getElementById('main-product-image');if(!m)return;m.src=b.dataset.image;m.alt=b.dataset.alt||'';document.querySelectorAll('.product-thumbnail').forEach(x=>x.classList.remove('is-active'));b.classList.add('is-active')}));
