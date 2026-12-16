@@ -93,9 +93,9 @@ function register_e(string $value): string
 <body>
 <header class="site-header">
     <a class="brand" href="index.php"><?= register_e((string) $config['app']['name']) ?></a>
-    <nav aria-label="Main navigation"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a></nav>
+    <nav aria-label="Main navigation" class="main-nav" id="main-nav"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a></nav>
     <a class="header-action" href="cart.php">Your bag</a>
-</header>
+<button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button></header>
 <main class="auth-page">
     <section class="auth-card">
         <p class="eyebrow">A LITTLE MORE PERSONAL</p>

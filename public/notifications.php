@@ -78,9 +78,9 @@ $base = rtrim((string) $config['app']['base_url'], '/');
 <body data-notifications-endpoint="notifications-feed.php" data-notification-unread="<?= $unread ?>" data-notification-last-id="<?= $latestNotificationId ?>">
 <header class="site-header">
     <a class="brand" href="index.php"><?= note_e($config['app']['name']) ?></a>
-    <nav><a href="account.php">My account</a><a href="cart.php">Your bag</a></nav>
+    <nav class="main-nav" id="main-nav"><a href="account.php">My account</a><a href="cart.php">Your bag</a></nav>
     <a class="header-action" href="account.php">Back to account</a>
-</header>
+<button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button></header>
 
 <main class="notifications-page">
     <section class="notifications-hero">

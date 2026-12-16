@@ -176,33 +176,6 @@ $departments = $departmentsQuery->fetchAll();
         <div class="footer-bottom"><span>© <?= date('Y') ?> <?= homeEscape($appName) ?>. All rights reserved.</span><span>BEAUTY · FASHION · ACCESSORIES · HOME</span></div>
     </footer>
 
-    <script>
-        (() => {
-            const toggle = document.querySelector('.menu-toggle');
-            const nav = document.querySelector('.main-nav');
-            if (!toggle || !nav) return;
-
-            const closeMenu = () => {
-                nav.classList.remove('is-open');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-label', 'Open navigation menu');
-            };
-
-            toggle.addEventListener('click', () => {
-                const isOpen = toggle.getAttribute('aria-expanded') === 'true';
-                nav.classList.toggle('is-open', !isOpen);
-                toggle.setAttribute('aria-expanded', String(!isOpen));
-                toggle.setAttribute('aria-label', isOpen ? 'Open navigation menu' : 'Close navigation menu');
-            });
-
-            nav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeMenu();
-            });
-            document.addEventListener('click', event => {
-                if (!nav.contains(event.target) && !toggle.contains(event.target)) closeMenu();
-            });
-        })();
-    </script>
+    
 <script src="assets/js/app.js" defer></script></body>
 </html>

@@ -4,6 +4,44 @@ if(window.__storeNavigationLoader)return;window.__storeNavigationLoader=true;
 const overlay=document.createElement('div');overlay.className='navigation-loader';overlay.setAttribute('aria-hidden','true');overlay.innerHTML='<div class="navigation-loader-card"><span class="navigation-loader-mark">✳</span><span class="navigation-loader-spinner"></span><span class="navigation-loader-label">A moment, please</span></div>';
 const show=()=>{overlay.classList.add('is-visible');overlay.setAttribute('aria-hidden','false')},hide=()=>{overlay.classList.remove('is-visible');overlay.setAttribute('aria-hidden','true')};
 document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(overlay),{once:true});
+
+/* One shared hamburger controller for every public storefront page. */
+const closeStoreMenu = header => {
+  if (!header) return;
+  const nav = header.querySelector('.main-nav');
+  const button = header.querySelector('.menu-toggle');
+  if (!nav || !button) return;
+  nav.classList.remove('is-open');
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-label', 'Open navigation menu');
+};
+document.addEventListener('click', event => {
+  const button = event.target.closest('.site-header .menu-toggle');
+  if (button) {
+    const header = button.closest('.site-header');
+    const nav = header?.querySelector('.main-nav');
+    if (!nav) return;
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    nav.classList.toggle('is-open', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    return;
+  }
+  const navLink = event.target.closest('.site-header .main-nav a');
+  if (navLink) {
+    closeStoreMenu(navLink.closest('.site-header'));
+    return;
+  }
+  document.querySelectorAll('.site-header').forEach(header => {
+    const nav = header.querySelector('.main-nav');
+    const toggle = header.querySelector('.menu-toggle');
+    if (nav?.classList.contains('is-open') && !nav.contains(event.target) && !toggle?.contains(event.target)) closeStoreMenu(header);
+  });
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') document.querySelectorAll('.site-header').forEach(closeStoreMenu);
+});
+
 document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank'||a.hasAttribute('download')||a.getAttribute('href')?.startsWith('#'))return;const u=new URL(a.href,location.href);if(u.origin!==location.origin||u.href===location.href)return;show()});
 document.addEventListener('submit',e=>{const f=e.target;if(f instanceof HTMLFormElement&&f.target!=='_blank'&&f.dataset.noLoader!=='true')show()});
 window.addEventListener('pageshow',hide);window.addEventListener('pagehide',hide);window.addEventListener('beforeunload',show);window.addEventListener('load',hide,{once:true});

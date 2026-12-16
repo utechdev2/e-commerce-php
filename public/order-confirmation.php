@@ -57,9 +57,9 @@ function confirmation_e(string $value): string
 <body>
 <header class="site-header">
     <a class="brand" href="index.php"><?= confirmation_e((string) $config['app']['name']) ?></a>
-    <nav aria-label="Main navigation"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a><a href="account.php">Account</a></nav>
+    <nav aria-label="Main navigation" class="main-nav" id="main-nav"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a><a href="account.php">Account</a></nav>
     <a class="header-action" href="index.php#departments">Continue shopping</a>
-</header>
+<button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button></header>
 <main class="confirmation-page">
     <section class="confirmation-hero">
         <span class="confirmation-mark">✓</span>

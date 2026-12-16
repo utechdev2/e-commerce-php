@@ -368,9 +368,9 @@ $discountDisplay=number_format($discountCents/100,2);$totalDisplay=number_format
 <body>
 <header class="site-header">
     <a class="brand" href="index.php"><?= checkout_e((string) $config['app']['name']) ?></a>
-    <nav aria-label="Main navigation"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a><a href="login.php">Account</a></nav>
+    <nav aria-label="Main navigation" class="main-nav" id="main-nav"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a><a href="login.php">Account</a></nav>
     <a class="header-action" href="cart.php">Back to bag</a>
-</header>
+<button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button></header>
 <main class="checkout-page">
     <div class="checkout-heading"><p class="eyebrow">ALMOST YOURS</p><h1>Checkout<span>.</span></h1><p>Tell us where to bring your order.</p></div>
     <?php if ($error !== ''): ?><div class="auth-alert checkout-alert" role="alert"><?= checkout_e($error) ?></div><?php endif; ?>

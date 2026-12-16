@@ -102,8 +102,8 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
 <body data-notifications-endpoint="notifications-feed.php" data-notification-unread="<?= $unreadNotifications ?>" data-notification-last-id="<?= $latestNotificationId ?>">
 <header class="site-header account-site-header">
     <a class="brand" href="index.php"><?= account_e((string) $config['app']['name']) ?></a>
-    <button class="menu-toggle account-menu-toggle" type="button" aria-expanded="false" aria-label="Open navigation menu"><span></span><span></span><span></span></button>
-    <nav class="main-nav" aria-label="Main navigation">
+    <button class="menu-toggle account-menu-toggle" type="button" aria-expanded="false" aria-label="Open navigation menu" aria-controls="main-nav"><span></span><span></span><span></span></button>
+    <nav class="main-nav" aria-label="Main navigation" id="main-nav">
         <a href="category.php?slug=beauty-cosmetics">Beauty</a>
         <a href="category.php?slug=fashion-clothing">Fashion</a>
         <a href="category.php?slug=bags-accessories">Bags &amp; Accessories</a>
@@ -254,23 +254,7 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
 </main>
 
 <footer><span><?= account_e((string) $config['app']['name']) ?></span><span>Thoughtfully selected. Made for everyday.</span></footer>
-<script>
-(() => {
-    const button = document.querySelector(".account-menu-toggle");
-    const nav = document.querySelector(".account-site-header .main-nav");
-    if (!button || !nav) return;
-    button.addEventListener("click", () => {
-        const open = nav.classList.toggle("is-open");
-        button.setAttribute("aria-expanded", String(open));
-        button.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
-    });
-    nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-        nav.classList.remove("is-open");
-        button.setAttribute("aria-expanded", "false");
-        button.setAttribute("aria-label", "Open navigation menu");
-    }));
-})();
-</script>
+
 <script src="assets/js/app.js" defer></script>
 </body>
 </html>
