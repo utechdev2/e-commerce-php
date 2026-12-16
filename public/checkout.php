@@ -104,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
             $lockedItems = [];
+            $lowStockAlerts = [];
             $subtotalCents = 0;
 
             foreach ($cart as $cartKey => $rawQuantity) {
@@ -201,8 +202,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $variantReduce=$pdo->prepare('UPDATE product_variants SET stock_quantity=stock_quantity-:quantity WHERE id=:id AND stock_quantity>=:quantity_check');
                         $variantReduce->execute(['quantity'=>$item['quantity'],'id'=>$item['variant_id'],'quantity_check'=>$item['quantity']]);
                         if($variantReduce->rowCount()!==1)throw new RuntimeException('The selected option just sold out. Please update your bag.');
+                        $remaining=$pdo->prepare('SELECT stock_quantity FROM product_variants WHERE id=:id');$remaining->execute(['id'=>$item['variant_id']]);$left=(int)$remaining->fetchColumn();
+                        if($left<=5)$lowStockAlerts[]=['title'=>'Variant running low','message'=>$item['name'].' · '.$item['variant_label'].' has '.$left.' left.'];
                     } else {
                         $reduceStock->execute(['quantity'=>$item['quantity'],'id'=>(int)$item['id']]);
+                        $remaining=$pdo->prepare('SELECT stock_quantity FROM products WHERE id=:id');$remaining->execute(['id'=>$item['id']]);$left=(int)$remaining->fetchColumn();
+                        if($left<=5)$lowStockAlerts[]=['title'=>'Product running low','message'=>$item['name'].' has '.$left.' left in stock.'];
                     }
                 }
             }
@@ -229,6 +234,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             (new EmailNotificationQueue($pdo, $config))->queueOrderPlaced($orderId, $notificationOrder, $lockedItems, $trackingUrl);
             try {
                 $inApp = new InAppNotification($pdo);
+                foreach ($lowStockAlerts as $alert) {
+                    $inApp->admin('low_stock', $alert['title'], $alert['message'], $base . '/admin/inventory.php', $orderId);
+                }
                 $inApp->admin('new_order', 'New order received', $orderNumber . ' · GH₵ ' . $subtotal, $base . '/admin/order-view.php?order=' . rawurlencode($orderNumber), $orderId);
                 if ($customer) {
                     $inApp->customer((int) $customer['id'], 'order_placed', 'Your order is received', 'We have received ' . $orderNumber . ' and will keep you updated.', $base . '/order-tracking.php?order=' . rawurlencode($orderNumber), $orderId);
