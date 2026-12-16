@@ -44,6 +44,7 @@ function admin_header(string $title, array $user): void
         <a href="<?= admin_e(admin_url('categories.php')) ?>">Categories</a>
         <a href="<?= admin_e(admin_url('orders.php')) ?>">Orders</a>
         <a href="<?= admin_e(admin_url('reviews.php')) ?>">Product reviews</a>
+        <a href="<?= admin_e(admin_url('promotions.php')) ?>">Promotional codes</a>
         <a href="<?= admin_e(admin_url('notifications.php')) ?>">Notifications <span class="admin-notification-badge" data-live-unread <?= $unreadNotifications > 0 ? '' : 'hidden' ?>><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span></a>
         <a href="<?= admin_e(admin_url('email-history.php')) ?>">Email history</a>
         <div class="sidebar-bottom">
