@@ -108,7 +108,7 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
     </nav>
     <div class="account-header-actions">
         <a class="account-header-notifications" href="notifications.php" aria-label="Notifications">
-            Updates<?php if ($unreadNotifications > 0): ?><span data-live-unread><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?>
+            Updates <span data-live-unread <?= $unreadNotifications > 0 ? '' : 'hidden' ?>><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span>
         </a>
         <a class="header-action" href="cart.php">Your bag</a>
     </div>
