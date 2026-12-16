@@ -5,42 +5,51 @@ const overlay=document.createElement('div');overlay.className='navigation-loader
 const show=()=>{overlay.classList.add('is-visible');overlay.setAttribute('aria-hidden','false')},hide=()=>{overlay.classList.remove('is-visible');overlay.setAttribute('aria-hidden','true')};
 document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(overlay),{once:true});
 
-/* One shared hamburger controller for every public storefront page. */
-const closeStoreMenu = header => {
-  if (!header) return;
-  const nav = header.querySelector('.main-nav');
-  const button = header.querySelector('.menu-toggle');
-  if (!nav || !button) return;
-  nav.classList.remove('is-open');
-  button.setAttribute('aria-expanded', 'false');
-  button.setAttribute('aria-label', 'Open navigation menu');
-};
-document.addEventListener('click', event => {
-  const button = event.target.closest('.site-header .menu-toggle');
-  if (button) {
-    const header = button.closest('.site-header');
-    const nav = header?.querySelector('.main-nav');
-    if (!nav) return;
-    const open = button.getAttribute('aria-expanded') !== 'true';
-    nav.classList.toggle('is-open', open);
-    button.setAttribute('aria-expanded', String(open));
-    button.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-    return;
-  }
-  const navLink = event.target.closest('.site-header .main-nav a');
-  if (navLink) {
-    closeStoreMenu(navLink.closest('.site-header'));
-    return;
-  }
+/* Initialise each storefront menu directly so every page gets a reliable controller. */
+const initStoreMenus = () => {
   document.querySelectorAll('.site-header').forEach(header => {
+    const button = header.querySelector('.menu-toggle');
     const nav = header.querySelector('.main-nav');
-    const toggle = header.querySelector('.menu-toggle');
-    if (nav?.classList.contains('is-open') && !nav.contains(event.target) && !toggle?.contains(event.target)) closeStoreMenu(header);
+    if (!button || !nav || button.dataset.menuReady === 'true') return;
+
+    button.dataset.menuReady = 'true';
+    if (!nav.id) nav.id = 'store-navigation';
+    button.setAttribute('aria-controls', nav.id);
+
+    const setMenuOpen = open => {
+      nav.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    };
+
+    setMenuOpen(false);
+
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      setMenuOpen(button.getAttribute('aria-expanded') !== 'true');
+    });
+
+    nav.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.closest('a[href]')) setMenuOpen(false);
+    });
+
+    document.addEventListener('click', event => {
+      if (!header.contains(event.target)) setMenuOpen(false);
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    });
   });
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') document.querySelectorAll('.site-header').forEach(closeStoreMenu);
-});
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initStoreMenus, { once: true });
+} else {
+  initStoreMenus();
+}
 
 document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank'||a.hasAttribute('download')||a.getAttribute('href')?.startsWith('#'))return;const u=new URL(a.href,location.href);if(u.origin!==location.origin||u.href===location.href)return;show()});
 document.addEventListener('submit',e=>{const f=e.target;if(f instanceof HTMLFormElement&&f.target!=='_blank'&&f.dataset.noLoader!=='true')show()});
