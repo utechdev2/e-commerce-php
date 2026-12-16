@@ -335,6 +335,7 @@ admin_header('Order ' . $order['order_number'], $user);
             <?php endif; ?>
             <p class="admin-eyebrow">ORDER TOTALS</p>
             <p>Subtotal: GH₵ <?= number_format((float) $order['subtotal'], 2) ?><br>
+            Discount: − GH₵ <?= number_format((float) $order['discount_total'], 2) ?><br>
             Delivery: GH₵ <?= number_format((float) $order['shipping_total'], 2) ?><br>
             <strong>Total: GH₵ <?= number_format((float) $order['grand_total'], 2) ?></strong></p>
         </section>
