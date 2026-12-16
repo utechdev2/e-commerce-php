@@ -22,6 +22,8 @@ function admin_e(string|int|float|null $value): string
 
 function admin_header(string $title, array $user): void
 {
+    global $config, $pdo;
+    $unreadNotifications = (int) $pdo->query("SELECT COUNT(*) FROM in_app_notifications WHERE audience='admin' AND read_at IS NULL")->fetchColumn();
     ?>
     <!doctype html>
     <html lang="en">
