@@ -31,6 +31,7 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - Advanced order management: searchable/filterable orders, date ranges, CSV export and a staff-attributed order status audit trail
 - Store analytics: date-filtered order value, sales trends, best sellers, category performance, order status distribution and repeat-customer insights
 - Product variants: per-variant SKU, option values, price adjustments and stock; selected options are carried through cart, checkout and order records
+- Product image storage: validated JPG, PNG and WebP images stored as MySQL LONGBLOB data and served through a PHP image endpoint
 - Branded navigation loader: custom animated transition for internal page navigation and form submissions
 
 ## Local setup (XAMPP)
@@ -95,5 +96,6 @@ After pulling, import these migrations into the existing `ecommerce_php` databas
 - `database/migrations/20261220_promotional_codes.sql` — promotion settings and redemption records.
 - `database/migrations/20261221_order_status_history.sql` — order status audit trail.
 - `database/migrations/20261222_supplier_purchase_orders.sql` — suppliers, purchase orders and receiving history.
+- `database/migrations/20261223_product_images_mysql.sql` — MySQL BLOB storage for newly uploaded product images.
 
 See `docs/ADMIN-SETUP.md` for variant management, notification usage, wishlists, review moderation and supplier purchasing.
