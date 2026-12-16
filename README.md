@@ -22,7 +22,9 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - Admin inventory adjustments and stock movement audit: `public/admin/inventory.php`
 - Inventory movement migration: `database/migrations/20261216_product_inventory_movements.sql`
 - In-app notification migration: `database/migrations/20261217_in_app_notifications.sql`
-- In-app notifications: customer and admin notification centres with unread counts, mark-as-read controls and 12-second background live updates\n- Customer profile management: editable name and phone details plus a saved delivery address book
+- In-app notifications: customer and admin notification centres with unread counts, mark-as-read controls and 12-second background live updates
+- Customer profile management: editable name and phone details plus a saved delivery address book
+- Verified customer reviews: delivered-order eligibility, pending moderation, and approved ratings on product pages
 - Product variants: per-variant SKU, option values, price adjustments and stock; selected options are carried through cart, checkout and order records
 - Branded navigation loader: custom animated transition for internal page navigation and form submissions
 
@@ -78,4 +80,10 @@ See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
 
 See `docs/ORDER-EMAIL-SETUP.md` to configure branded customer emails, apply the email outbox migration, schedule retries and monitor delivery history.
 
-After pulling, import these migrations into the existing `ecommerce_php` database if you have not already done so:\n\n- `database/migrations/20261217_in_app_notifications.sql` — in-app notifications.\n- `database/migrations/20261218_customer_wishlists.sql` — customer wishlists.\n\nSee `docs/ADMIN-SETUP.md` for variant management, notification usage and wishlist details.
+After pulling, import these migrations into the existing `ecommerce_php` database if you have not already done so:
+
+- `database/migrations/20261217_in_app_notifications.sql` — in-app notifications.
+- `database/migrations/20261218_customer_wishlists.sql` — customer wishlists.
+- `database/migrations/20261219_product_reviews.sql` — verified customer reviews.
+
+See `docs/ADMIN-SETUP.md` for variant management, notification usage, wishlists and review moderation.
