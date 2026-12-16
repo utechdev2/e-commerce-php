@@ -463,3 +463,39 @@
 .checkout-saved-address-label select{width:100%;min-height:46px;padding:0 13px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);color:var(--ink);font:inherit;font-size:12px}
 .checkout-saved-address-hint{margin:0 0 18px;color:var(--muted);font-size:10px;line-height:1.7}
 .checkout-saved-address-hint a{color:var(--accent-dark);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Customer wishlist */
+.product-wishlist-form{margin:14px 0 18px}
+.product-wishlist-button,.product-wishlist-login{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:var(--radius-pill);background:transparent;color:var(--ink);font:600 10px var(--sans);text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.product-wishlist-button:hover,.product-wishlist-login:hover{border-color:var(--accent);background:rgba(167,95,104,.07)}
+.product-wishlist-button.is-saved{border-color:rgba(167,95,104,.4);background:rgba(167,95,104,.08);color:var(--accent-dark)}
+.wishlist-page{max-width:1180px;margin:14px auto 0;padding:48px 7.2% 90px}
+.wishlist-heading{display:flex;justify-content:space-between;align-items:end;gap:25px;padding:20px 0 38px;border-bottom:1px solid var(--line)}
+.wishlist-heading h1{font:600 clamp(44px,6vw,68px)/1.04 var(--serif);letter-spacing:-.035em;margin:12px 0}
+.wishlist-heading h1 span{color:var(--accent)}
+.wishlist-heading>div>p:last-child{max-width:520px;color:var(--muted);font-size:12px;line-height:1.8}
+.wishlist-count{flex:0 0 auto;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius-pill);font-size:9px;letter-spacing:.1em;color:var(--muted)}
+.wishlist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;padding-top:30px}
+.wishlist-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.wishlist-card-image{display:grid;place-items:center;aspect-ratio:4/4.5;background:#e9e9e5;overflow:hidden;color:var(--muted);font-size:11px}
+.wishlist-card-image img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
+.wishlist-card:hover .wishlist-card-image img{transform:scale(1.035)}
+.wishlist-card-copy{padding:18px}
+.wishlist-card-copy>.eyebrow{margin:0 0 8px}
+.wishlist-card-copy h2{font:500 21px/1.2 var(--serif);margin:0 0 10px}
+.wishlist-card-copy h2 a{color:var(--ink);text-decoration:none}
+.wishlist-card-copy>strong{font-size:12px}
+.wishlist-card-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px}
+.wishlist-card-actions .primary-action{min-height:39px;padding:0 13px;font-size:9px}
+.wishlist-card-actions form{margin:0}
+.wishlist-card-actions form button{border:0;background:none;color:var(--muted);font:600 9px var(--sans);cursor:pointer;padding:9px 0}
+.wishlist-card-actions form button:hover{color:var(--accent-dark)}
+.wishlist-empty{display:grid;justify-items:center;text-align:center;padding:75px 20px 85px}
+.wishlist-empty-mark{display:grid;place-items:center;width:62px;height:62px;border:1px solid var(--line);border-radius:50%;font-size:31px;color:var(--accent)}
+.wishlist-empty h2{font:500 30px var(--serif);margin:20px 0 8px}
+.wishlist-empty p{max-width:390px;color:var(--muted);font-size:11px;line-height:1.8;margin:0 0 20px}
+.wishlist-footer-links{display:flex;justify-content:space-between;gap:15px;margin-top:35px;padding-top:20px;border-top:1px solid var(--line);font-size:10px}
+.wishlist-footer-links a{color:var(--accent-dark);text-decoration:none;font-weight:600}
+@media(max-width:850px){.wishlist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.wishlist-page{padding:28px 5% 65px}.wishlist-heading{align-items:flex-start;flex-direction:column;padding:15px 0 25px}.wishlist-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding-top:18px}.wishlist-card-copy{padding:12px}.wishlist-card-copy h2{font-size:16px}.wishlist-card-actions{align-items:stretch;flex-direction:column;gap:5px}.wishlist-card-actions .primary-action{width:100%;justify-content:space-between}.wishlist-card-actions form button{padding:6px 0}.wishlist-empty{padding:55px 12px}.wishlist-footer-links{font-size:9px}}
