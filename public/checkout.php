@@ -104,6 +104,42 @@ function checkout_cart_items(PDO $pdo, array $cart): array
     return [$items,$subtotalCents];
 }
 
+
+function checkout_coupon(PDO $pdo, string $code, int $subtotalCents, ?int $userId, string $email, bool $lock = false): array {
+    $q=$pdo->prepare('SELECT * FROM coupons WHERE code=:code AND is_active=1 LIMIT 1'.($lock?' FOR UPDATE':''));
+    $q->execute(['code'=>strtoupper(trim($code))]); $coupon=$q->fetch(PDO::FETCH_ASSOC);
+    if(!$coupon)return ['valid'=>false,'message'=>'That promotional code is not valid.'];
+    $now=new DateTimeImmutable('now');
+    if(!empty($coupon['starts_at'])&&$now<new DateTimeImmutable($coupon['starts_at']))return ['valid'=>false,'message'=>'This code is not active yet.'];
+    if(!empty($coupon['expires_at'])&&$now>new DateTimeImmutable($coupon['expires_at']))return ['valid'=>false,'message'=>'This promotional code has expired.'];
+    if($coupon['usage_limit']!==null&&(int)$coupon['usage_count']>=(int)$coupon['usage_limit'])return ['valid'=>false,'message'=>'This promotional code has reached its usage limit.'];
+    if($subtotalCents<(int)round((float)$coupon['minimum_order_amount']*100))return ['valid'=>false,'message'=>'Your order does not meet the minimum spend for this code.'];
+    $limit=(int)($coupon['per_customer_limit']??1);
+    if($limit>0){
+        $used=$userId?$pdo->prepare('SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id=:coupon AND user_id=:uid'):$pdo->prepare('SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id=:coupon AND user_id IS NULL AND guest_email=:email');
+        $params=['coupon'=>$coupon['id']];
+        if($userId)$params['uid']=$userId;else $params['email']=strtolower($email);
+        $used->execute($params);if((int)$used->fetchColumn()>=$limit)return ['valid'=>false,'message'=>'You have already used this code the maximum number of times.'];
+    }
+    $discount=$coupon['discount_type']==='percentage'?(int)round($subtotalCents*(float)$coupon['discount_value']/100):(int)round((float)$coupon['discount_value']*100);
+    if($coupon['discount_type']==='percentage'&&$coupon['max_discount_amount']!==null)$discount=min($discount,(int)round((float)$coupon['max_discount_amount']*100));
+    $discount=min($subtotalCents,max(0,$discount));if($discount<1)return ['valid'=>false,'message'=>'This code does not apply a discount to your current order.'];
+    return ['valid'=>true,'coupon'=>$coupon,'discount_cents'=>$discount,'message'=>'Code applied successfully.'];
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array((string)($_POST['checkout_action']??''),['apply_coupon','remove_coupon'],true)) {
+    Security::requireCsrf();
+    if($_POST['checkout_action']==='remove_coupon'){unset($_SESSION['checkout_coupon']);$_SESSION['checkout_coupon_notice']='Promotional code removed.';}
+    else {
+        $code=strtoupper(trim((string)($_POST['coupon_code']??'')));
+        [$previewItems,$previewSubtotal]=checkout_cart_items($pdo,$_SESSION['cart']);
+        $result=($code!==''&&strlen($code)<=60)?checkout_coupon($pdo,$code,$previewSubtotal,$customer?(int)$customer['id']:null,(string)($customer['email']??$_POST['email']??'')):['valid'=>false,'message'=>'Enter a valid promotional code.'];
+        if($result['valid']){$_SESSION['checkout_coupon']=$code;$_SESSION['checkout_coupon_notice']=$result['message'];}
+        else{unset($_SESSION['checkout_coupon']);$_SESSION['checkout_coupon_notice']=$result['message'];}
+    }
+    header('Location: checkout.php');exit;
+}
+$couponNotice=(string)($_SESSION['checkout_coupon_notice']??'');unset($_SESSION['checkout_coupon_notice']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Security::requireCsrf();
     foreach ($values as $key => $_) {
@@ -178,6 +214,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $guestTrackingToken = $customer ? null : bin2hex(random_bytes(32));
             $trackingTokenHash = $guestTrackingToken ? hash('sha256', $guestTrackingToken) : null;
             $subtotal = number_format($subtotalCents / 100, 2, '.', '');
+            $couponCode=(string)($_SESSION['checkout_coupon']??'');$couponResult=null;$discountCents=0;
+            if($couponCode!==''){$couponResult=checkout_coupon($pdo,$couponCode,$subtotalCents,$customer?(int)$customer['id']:null,$email,true);if(!$couponResult['valid'])throw new RuntimeException($couponResult['message'].' Remove the code or apply another one.');$discountCents=(int)$couponResult['discount_cents'];}
+            $discountAmount=number_format($discountCents/100,2,'.','');$grandTotal=number_format(($subtotalCents-$discountCents)/100,2,'.','');
 
             $insertOrder = $pdo->prepare(
                 "INSERT INTO orders
@@ -186,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      currency, status, tracking_access_token_hash, customer_note)
                  VALUES
                     (:order_number, :user_id, :customer_email, :customer_name, :customer_phone,
-                     :shipping_address, :subtotal, 0.00, 0.00, :grand_total,
+                     :shipping_address, :subtotal, :discount_total, 0.00, :grand_total,
                      'GHS', 'pending', :tracking_access_token_hash, :customer_note)"
             );
             $insertOrder->execute([
@@ -197,7 +236,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'customer_phone' => $values['phone'],
                 'shipping_address' => json_encode($shippingAddress, JSON_THROW_ON_ERROR),
                 'subtotal' => $subtotal,
-                'grand_total' => $subtotal,
+                'discount_total' => $discountAmount,
+                'grand_total' => $grandTotal,
                 'tracking_access_token_hash' => $trackingTokenHash,
                 'customer_note' => $values['customer_note'] !== '' ? $values['customer_note'] : null,
             ]);
@@ -244,7 +284,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 "INSERT INTO payments (order_id, provider, amount, currency, status)
                  VALUES (:order_id, 'cash_on_delivery', :amount, 'GHS', 'pending')"
             );
-            $payment->execute(['order_id' => $orderId, 'amount' => $subtotal]);
+            $payment->execute(['order_id' => $orderId, 'amount' => $grandTotal]);
+            if($couponResult!==null){
+                $couponId=(int)$couponResult['coupon']['id'];
+                $consume=$pdo->prepare('UPDATE coupons SET usage_count=usage_count+1 WHERE id=:id AND (usage_limit IS NULL OR usage_count<usage_limit)');$consume->execute(['id'=>$couponId]);
+                if($consume->rowCount()!==1)throw new RuntimeException('This promotional code has just reached its usage limit. Please try again without it.');
+                $redeem=$pdo->prepare('INSERT INTO coupon_redemptions (coupon_id,order_id,user_id,guest_email,discount_amount) VALUES (:coupon,:order_id,:user_id,:email,:discount)');
+                $redeem->execute(['coupon'=>$couponId,'order_id'=>$orderId,'user_id'=>$customer?(int)$customer['id']:null,'email'=>$customer?null:$email,'discount'=>$discountAmount]);
+            }
 
             $pdo->commit();
 
@@ -257,7 +304,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'order_number' => $orderNumber,
                 'customer_name' => $customerName,
                 'customer_email' => $email,
-                'grand_total' => $subtotal,
+                'grand_total' => $grandTotal,
+                'discount_total' => $discountAmount,
             ];
             (new EmailNotificationQueue($pdo, $config))->queueOrderPlaced($orderId, $notificationOrder, $lockedItems, $trackingUrl);
             try {
@@ -280,6 +328,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 unset($_SESSION['recent_guest_tracking_token']);
             }
             $_SESSION['cart'] = [];
+            unset($_SESSION['checkout_coupon']);
             header('Location: order-confirmation.php');
             exit;
         } catch (Throwable $exception) {
@@ -302,6 +351,9 @@ if (!$items) {
     exit;
 }
 $subtotal = number_format($subtotalCents / 100, 2);
+$appliedCoupon=null;$discountCents=0;
+if(!empty($_SESSION['checkout_coupon'])){$appliedCoupon=checkout_coupon($pdo,(string)$_SESSION['checkout_coupon'],$subtotalCents,$customer?(int)$customer['id']:null,(string)($customer['email']??''));if(!$appliedCoupon['valid']){unset($_SESSION['checkout_coupon']);$couponNotice=$appliedCoupon['message'];$appliedCoupon=null;}else $discountCents=(int)$appliedCoupon['discount_cents'];}
+$discountDisplay=number_format($discountCents/100,2);$totalDisplay=number_format(($subtotalCents-$discountCents)/100,2);
 ?>
 <!doctype html>
 <html lang="en">
@@ -358,6 +410,12 @@ $subtotal = number_format($subtotalCents / 100, 2);
                 <label>Country<input value="Ghana" readonly aria-readonly="true"></label>
                 <label>Order note <span class="auth-optional">OPTIONAL</span><textarea name="customer_note" rows="3" maxlength="1000" placeholder="Anything we should know about delivery?"><?= checkout_e($values['customer_note']) ?></textarea></label>
             </section>
+            <section class="checkout-panel checkout-coupon-panel">
+                <p class="eyebrow">PROMOTIONAL CODE</p><h2>Have a code?</h2>
+                <?php if($couponNotice!==''): ?><p class="coupon-feedback"><?= checkout_e($couponNotice) ?></p><?php endif; ?>
+                <?php if($appliedCoupon): ?><div class="coupon-applied"><span><strong><?= checkout_e($appliedCoupon['coupon']['code']) ?></strong> · GH₵ <?= checkout_e($discountDisplay) ?> off</span><button type="submit" name="checkout_action" value="remove_coupon" class="coupon-remove">Remove</button></div>
+                <?php else: ?><div class="coupon-entry"><input type="text" name="coupon_code" maxlength="60" placeholder="Enter promotional code" autocomplete="off"><button type="submit" name="checkout_action" value="apply_coupon" class="admin-button">Apply code</button></div><?php endif; ?>
+            </section>
             <section class="checkout-panel payment-panel">
                 <p class="eyebrow">03 / PAYMENT</p><h2>Payment on delivery</h2>
                 <div class="payment-choice"><span class="payment-radio"></span><div><strong>Cash on delivery</strong><p>Payment is due when your order is delivered. We’ll confirm delivery arrangements with you.</p></div><span class="payment-tag">PENDING</span></div>
@@ -371,8 +429,9 @@ $subtotal = number_format($subtotalCents / 100, 2);
                 <div class="checkout-summary-item"><span class="checkout-quantity"><?= (int) $item['quantity'] ?></span><span><?= checkout_e($item['name']) ?><?php if (!empty($item['variant_label'])): ?><small class="checkout-variant-label"><?= checkout_e($item['variant_label']) ?></small><?php endif; ?></span><strong>GH₵ <?= number_format($item['line_cents'] / 100, 2) ?></strong></div>
             <?php endforeach; ?>
             <div class="summary-line"><span>Subtotal</span><strong>GH₵ <?= checkout_e($subtotal) ?></strong></div>
+            <?php if($discountCents>0): ?><div class="summary-line coupon-discount-line"><span>Discount</span><strong>− GH₵ <?= checkout_e($discountDisplay) ?></strong></div><?php endif; ?>
             <div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div>
-            <div class="summary-total"><span>Order total</span><strong>GH₵ <?= checkout_e($subtotal) ?></strong></div>
+            <div class="summary-total"><span>Order total</span><strong>GH₵ <?= checkout_e($totalDisplay) ?></strong></div>
             <p class="summary-note">No delivery fee has been added yet. We’ll contact you to confirm the delivery arrangements and any applicable fee before dispatch.</p>
             <a class="continue-link" href="cart.php">← Return to your bag</a>
         </aside>
