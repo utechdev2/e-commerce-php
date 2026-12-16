@@ -42,7 +42,7 @@ if (!preg_match('/^ORD-[0-9]{6}-[A-F0-9]{8}$/', $orderNumber)) {
 
 if (!$notFound) {
     $itemsQuery = $pdo->prepare(
-        'SELECT product_name, quantity, unit_price, line_total
+        'SELECT product_name, selected_options, quantity, unit_price, line_total
          FROM order_items WHERE order_id = :order_id ORDER BY id'
     );
     $itemsQuery->execute(['order_id' => $order['id']]);
@@ -182,7 +182,7 @@ function tracking_status_label(string $status): string
                 <div class="tracking-order-items">
                     <p class="eyebrow">ORDER SUMMARY</p>
                     <?php foreach ($items as $item): ?>
-                        <div><span><?= tracking_e($item['product_name']) ?> × <?= (int) $item['quantity'] ?></span><strong>GH₵ <?= number_format((float) $item['line_total'], 2) ?></strong></div>
+                        <div><span><?= tracking_e($item['product_name']) ?><?php $selectedOptions = json_decode((string) ($item['selected_options'] ?? ''), true) ?: []; if ($selectedOptions): ?><small class="tracking-item-options"><?= tracking_e(implode(' · ', array_map(fn($key, $value) => $key . ': ' . $value, array_keys($selectedOptions), array_values($selectedOptions)))) ?></small><?php endif; ?> × <?= (int) $item['quantity'] ?></span><strong>GH₵ <?= number_format((float) $item['line_total'], 2) ?></strong></div>
                     <?php endforeach; ?>
                     <div><span>Subtotal</span><strong>GH₵ <?= number_format((float) $order['subtotal'], 2) ?></strong></div>
                     <div><span>Delivery</span><strong><?= (float) $order['shipping_total'] > 0 ? 'GH₵ ' . number_format((float) $order['shipping_total'], 2) : 'To be confirmed' ?></strong></div>
