@@ -34,6 +34,9 @@ final class OrderMailer
         }
         if ($rows === '') $rows = '<tr><td colspan="2" style="padding:16px 0;color:#827971">Your order details are being prepared.</td></tr>';
         $total = number_format((float)($order['grand_total'] ?? 0),2);
+        $discount = (float)($order['discount_total'] ?? 0);
+        $discountRow = $discount > 0 ? '<tr><td style="padding:9px 0;color:#386b50;font-size:12px">Promotional discount</td><td align="right" style="padding:9px 0;color:#386b50;font-size:12px">− GH₵ '.number_format($discount,2).'</td></tr>' : '';
+        $plainDiscount = $discount > 0 ? "Promotional discount: − GH₵ ".number_format($discount,2)."\\n" : '';
         $url = $trackingUrl ?: ($this->base !== '' ? $this->base.'/account.php' : '');
         $label = $trackingUrl ? 'TRACK MY ORDER' : 'VIEW MY ACCOUNT';
         $private = $trackingUrl ? '<p class="muted" style="margin-top:18px">Your tracking link is private. Please do not forward or share it with anyone.</p>' : '';
@@ -45,12 +48,12 @@ final class OrderMailer
             .$this->reference($number)
             .'<h2 style="margin:30px 0 12px;font-size:15px;letter-spacing:.2px">A little recap</h2>'
             .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">'.$rows.'</table>'
-            .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px"><tr><td style="padding:9px 0;color:#827971;font-size:12px">Payment</td><td align="right" style="padding:9px 0;color:#393431;font-size:12px">Cash on delivery</td></tr><tr><td style="padding:14px 0;border-top:1px solid #e9e3de;font-size:14px;font-weight:bold;color:#292725">Order total</td><td align="right" style="padding:14px 0;border-top:1px solid #e9e3de;font-family:Georgia,Times New Roman,serif;font-size:21px;color:#9e626b">GH₵ '.$total.'</td></tr></table>'
+            .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px"><tr><td style="padding:9px 0;color:#827971;font-size:12px">Payment</td><td align="right" style="padding:9px 0;color:#393431;font-size:12px">Cash on delivery</td></tr>'.$discountRow.'<tr><td style="padding:14px 0;border-top:1px solid #e9e3de;font-size:14px;font-weight:bold;color:#292725">Order total</td><td align="right" style="padding:14px 0;border-top:1px solid #e9e3de;font-family:Georgia,Times New Roman,serif;font-size:21px;color:#9e626b">GH₵ '.$total.'</td></tr></table>'
             .'<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 10px"><tr><td bgcolor="#a75f68" style="background:#a75f68;border-radius:5px"><a href="'.self::e($url).'" style="display:inline-block;padding:15px 25px;color:#ffffff;font-size:10px;font-weight:bold;letter-spacing:1.5px;text-decoration:none">'.($url !== '' ? $label : 'ORDER RECEIVED').'</a></td></tr></table>'
             .($url === '' ? '<p class="muted">We will keep you updated by email as your order progresses.</p>' : '')
             .$private
             .'<div style="margin-top:30px;padding:18px 20px;background:#faf8f6;border-left:3px solid #c58b91"><div style="font-family:Georgia,Times New Roman,serif;font-size:16px;color:#393431;margin-bottom:5px">Need a hand?</div><p style="font-size:12px;line-height:1.7;color:#827971;margin:0">Just reply to this email. We are happy to help with any questions about your order.</p></div>';
-        $text = "Hello {$name},\n\nYour order is safely with us. We are getting everything in place and will keep you updated.\n\nOrder: {$number}\n\nItems:\n".implode("\n",$plainItems)."\n\nPayment: Cash on delivery\nOrder total: GH₵ {$total}\n";
+        $text = "Hello {$name},\n\nYour order is safely with us. We are getting everything in place and will keep you updated.\n\nOrder: {$number}\n\nItems:\n".implode("\n",$plainItems)."\n\nPayment: Cash on delivery\n{$plainDiscount}Order total: GH₵ {$total}\n";
         if ($url !== '') $text .= "\n{$label}: {$url}\n";
         if ($trackingUrl) $text .= "Your tracking link is private. Please do not share it.\n";
         $text .= "\nThank you for choosing {$this->store}.";
