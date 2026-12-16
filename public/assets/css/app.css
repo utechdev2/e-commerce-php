@@ -228,7 +228,8 @@ button,.button,.form-submit,.auth-submit{
  .home-page .site-header{width:calc(100% - 16px);margin:0 8px;height:70px;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;padding:0 16px}
  .home-page .brand{font-size:22px}
  .header-tools{gap:10px}
- .account-link{display:none}
+ .account-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(247,247,245,.72);color:var(--ink);font-size:11px;font-weight:600;white-space:nowrap;transition:background .2s ease,border-color .2s ease,color .2s ease}
+ .account-link:hover,.account-link:focus-visible{background:#fff;border-color:rgba(167,95,104,.45);color:var(--accent-dark)}
  .bag-link{padding:8px 10px;font-size:11px}
  .home-hero{min-height:610px;margin:9px 8px 0;border-radius:23px}
  .hero-backdrop{background-image:linear-gradient(90deg,rgba(29,27,26,.78),rgba(29,27,26,.34)),url('https://images.unsplash.com/photo-1771012266254-9e58941dbb45?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1600');background-position:center,62% center}
@@ -269,6 +270,7 @@ button,.button,.form-submit,.auth-submit{
  .home-page .site-header{gap:7px;padding:0 11px}
  .home-page .brand{font-size:20px}
  .header-tools{gap:6px}
+ .account-link{min-height:34px;padding:7px 8px;font-size:10px}
  .bag-link{gap:6px;padding:7px 8px}
  .home-product-meta{letter-spacing:.08em}
 }
