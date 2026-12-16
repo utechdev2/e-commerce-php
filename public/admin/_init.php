@@ -53,6 +53,7 @@ function admin_header(string $title, array $user): void
             <a href="<?= admin_e(rtrim((string) ($GLOBALS['config']['app']['base_url'] ?? ''), '/') . '/') ?>" target="_blank" rel="noopener">View storefront ↗</a>
         </div>
     </aside>
+    <button class="admin-menu-backdrop" type="button" aria-label="Close navigation menu" tabindex="-1"></button>
     <main class="admin-main">
         <header class="admin-topbar"><button class="admin-menu-toggle" type="button" aria-expanded="false" aria-controls="admin-sidebar" aria-label="Open navigation menu"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>Menu</span></button><span class="admin-topbar-title">Store management</span><span class="admin-topbar-email"><?= admin_e($user['email'] ?? '') ?></span></header>
         <div class="admin-content">
@@ -69,27 +70,24 @@ function admin_footer(): void
         (() => {
             const sidebar = document.getElementById('admin-sidebar');
             const toggle = document.querySelector('.admin-menu-toggle');
-            if (!sidebar || !toggle) return;
-            const closeMenu = () => {
-                sidebar.classList.remove('is-open');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-label', 'Open navigation menu');
-                document.body.classList.remove('admin-menu-open');
+            const backdrop = document.querySelector('.admin-menu-backdrop');
+            if (!sidebar || !toggle || !backdrop) return;
+            const setOpen = (open) => {
+                sidebar.classList.toggle('is-open', open);
+                backdrop.classList.toggle('is-visible', open);
+                toggle.setAttribute('aria-expanded', String(open));
+                toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+                document.body.classList.toggle('admin-menu-open', open);
             };
-            toggle.addEventListener('click', () => {
-                const isOpen = sidebar.classList.toggle('is-open');
-                toggle.setAttribute('aria-expanded', String(isOpen));
-                toggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
-                document.body.classList.toggle('admin-menu-open', isOpen);
-            });
-            document.addEventListener('click', event => {
-                if (document.body.classList.contains('admin-menu-open')
-                    && !sidebar.contains(event.target) && !toggle.contains(event.target)) closeMenu();
-            });
+            toggle.addEventListener('click', () => setOpen(!sidebar.classList.contains('is-open')));
+            backdrop.addEventListener('click', () => setOpen(false));
             document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeMenu();
+                if (event.key === 'Escape') setOpen(false);
             });
-            sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+            sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setOpen(false)));
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 700) setOpen(false);
+            });
         })();
         </script>
         <script src="../assets/js/app.js" defer></script>
