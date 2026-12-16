@@ -68,6 +68,10 @@ Admins and managers can open **Product reviews** from the control-centre sidebar
 
 Import `database/migrations/20261220_promotional_codes.sql` before opening **Promotional codes** in the admin sidebar. Create percentage or fixed-amount offers, optional maximum percentage discounts, minimum order values, start and expiry times, total usage limits and per-customer limits. Customers enter a code at checkout. Discounts apply to the product subtotal only, not delivery. Successful orders record redemptions and increment usage within the checkout transaction. Guest limits use checkout email; signed-in limits use the customer account. Deactivating a code preserves its history.
 
+## Advanced order management
+
+Import `database/migrations/20261221_order_status_history.sql` before changing order statuses. The Orders workspace supports search by order number, customer name, email or phone; filtering by status and placement dates; pagination; and CSV export of matching orders. Order exports include customer contact, financial totals, status and delivery references. Each subsequent status change is recorded with its previous/new status, the responsible administrator and an optional internal note. The activity trail appears on the order detail page. The initial order placement is shown from the order's own placed-at timestamp.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
