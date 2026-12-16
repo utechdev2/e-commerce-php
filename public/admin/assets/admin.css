@@ -149,3 +149,25 @@
 @media(prefers-reduced-motion:reduce){
   .admin-sidebar,.admin-menu-backdrop{transition:none}
 }
+
+
+/* Admin notification centre refinements */
+.admin-notifications-page .panel-heading h2{margin:0 0 5px;font:500 26px var(--serif)}
+.admin-notifications-page .panel-heading .eyebrow{margin:0 0 7px}
+.admin-notifications-page .admin-notification-summary>div{background:var(--admin-card,#fff);border-color:var(--admin-border,#e7e4df)}
+.admin-notifications-page .admin-notification-controls .notification-tabs{background:#f0f0ed}
+.admin-notifications-page .admin-notification-controls .notification-tabs button.is-active{background:#fff;color:#292725}
+.admin-notifications-page .admin-notification-body{display:grid;gap:6px;min-width:0}
+.admin-notifications-page .admin-notification-body strong{font:500 17px var(--serif,Georgia,serif)}
+.admin-notifications-page .admin-notification-body p{margin:0;color:#77716b;font-size:11px;line-height:1.65}
+.admin-notifications-page .admin-notification-body small{font-size:9px;color:#918b84}
+.admin-notifications-page .admin-notification-type{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#9a6268;font-weight:700}
+.admin-notifications-page .admin-read-label{font-size:9px;color:#78876e}
+.admin-notifications-page .admin-notification-no-results{padding:28px;text-align:center;color:#77716b;font-size:11px}
+@media(max-width:700px){
+ .admin-notifications-page .admin-notification-summary{gap:7px}
+ .admin-notifications-page .admin-notification-summary>div{align-items:flex-start;flex-direction:column;padding:12px}
+ .admin-notifications-page .admin-notification-summary strong{font-size:20px}
+ .admin-notifications-page .admin-notification-controls{align-items:stretch;flex-direction:column}
+ .admin-notifications-page .admin-notification-controls .notification-tabs{justify-content:space-between}
+}
