@@ -21,6 +21,10 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - Initial responsive storefront: `public/index.php`
 - Admin inventory adjustments and stock movement audit: `public/admin/inventory.php`
 - Inventory movement migration: `database/migrations/20261216_product_inventory_movements.sql`
+- In-app notification migration: `database/migrations/20261217_in_app_notifications.sql`
+- In-app notifications: customer and admin notification centres with unread counts and mark-as-read controls
+- Product variants: per-variant SKU, option values, price adjustments and stock; selected options are carried through cart, checkout and order records
+- Branded navigation loader: custom animated transition for internal page navigation and form submissions
 
 ## Local setup (XAMPP)
 
@@ -73,3 +77,5 @@ See `docs/ADMIN-SETUP.md` for the administrator and product-management walkthrou
 See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
 
 See `docs/ORDER-EMAIL-SETUP.md` to configure branded customer emails, apply the email outbox migration, schedule retries and monitor delivery history.
+
+After pulling, also import `database/migrations/20261217_in_app_notifications.sql` into `ecommerce_php` to enable in-app notifications. See `docs/ADMIN-SETUP.md` for variant management and notification usage.
