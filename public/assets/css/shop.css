@@ -194,3 +194,8 @@
 
 
 .guest-tracking-note{max-width:620px;margin:18px auto 0;padding:14px 18px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);font-size:10px;line-height:1.8;color:var(--muted);text-align:center}
+
+/* Product option selector */
+.add-to-cart-form select{width:100%;min-height:50px;margin:0 0 18px;padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);color:var(--ink);font:inherit}
+.add-to-cart-form select:focus{outline:2px solid rgba(167,95,104,.2);border-color:var(--accent)}
+.checkout-variant-label{display:block;margin-top:4px;font-size:9px;color:var(--muted)}
