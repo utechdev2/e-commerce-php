@@ -44,6 +44,8 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 7. Update the database username/password and `base_url` in `config/config.php`. The default XAMPP database user is commonly `root` with an empty password on a local development installation.
 8. Visit `http://localhost/e-commerce-php/public/`.
 
+For production hosting, follow `docs/PRODUCTION-DEPLOYMENT.md`. The domain document root must point to `public/`; do not expose the repository root.
+
 Do not commit `config/config.php` or real credentials. The local configuration file is ignored by Git.
 
 ## Development principles
