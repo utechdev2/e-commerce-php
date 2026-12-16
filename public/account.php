@@ -35,7 +35,6 @@ $orderQuery = $pdo->prepare(
 );
 $orderQuery->execute(['user_id' => $customer['id']]);
 $orders = $orderQuery->fetchAll();
-$unreadNotifications = (int) $pdo->prepare("SELECT COUNT(*) FROM in_app_notifications WHERE audience='customer' AND user_id=:id AND read_at IS NULL")->execute(['id' => $customer['id']]);
 $countQuery = $pdo->prepare("SELECT COUNT(*) FROM in_app_notifications WHERE audience='customer' AND user_id=:id AND read_at IS NULL");
 $countQuery->execute(['id' => $customer['id']]);
 $unreadNotifications = (int) $countQuery->fetchColumn();
