@@ -26,6 +26,7 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - Customer profile management: editable name and phone details plus a saved delivery address book
 - Verified customer reviews: delivered-order eligibility, pending moderation, and approved ratings on product pages
 - Promotional codes: percentage/fixed discounts, validity windows, minimum spend, usage caps and redemption records
+- Advanced order management: searchable/filterable orders, date ranges, CSV export and a staff-attributed order status audit trail
 - Product variants: per-variant SKU, option values, price adjustments and stock; selected options are carried through cart, checkout and order records
 - Branded navigation loader: custom animated transition for internal page navigation and form submissions
 
