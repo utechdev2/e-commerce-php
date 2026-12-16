@@ -64,6 +64,10 @@ Import `database/migrations/20261219_product_reviews.sql` before enabling review
 
 Admins and managers can open **Product reviews** from the control-centre sidebar at `/admin/reviews.php`. The moderation screen lists pending, approved and rejected submissions, with controls to approve or reject pending reviews. Product pages show the average rating and approved review count.
 
+## Promotional codes and discounts
+
+Import `database/migrations/20261220_promotional_codes.sql` before opening **Promotional codes** in the admin sidebar. Create percentage or fixed-amount offers, optional maximum percentage discounts, minimum order values, start and expiry times, total usage limits and per-customer limits. Customers enter a code at checkout. Discounts apply to the product subtotal only, not delivery. Successful orders record redemptions and increment usage within the checkout transaction. Guest limits use checkout email; signed-in limits use the customer account. Deactivating a code preserves its history.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
