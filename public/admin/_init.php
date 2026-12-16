@@ -34,7 +34,7 @@ function admin_header(string $title, array $user): void
         <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css')) ?>">
     </head>
     <body class="admin-body">
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="admin-sidebar">
         <a class="admin-brand" href="<?= admin_e(admin_url('index.php')) ?>">STORE<span>ADMIN</span></a>
         <p class="sidebar-label">WORKSPACE</p>
         <a href="<?= admin_e(admin_url('index.php')) ?>">Overview</a>
@@ -54,7 +54,7 @@ function admin_header(string $title, array $user): void
         </div>
     </aside>
     <main class="admin-main">
-        <header class="admin-topbar"><span>Store management</span><span><?= admin_e($user['email'] ?? '') ?></span></header>
+        <header class="admin-topbar"><button class="admin-menu-toggle" type="button" aria-expanded="false" aria-controls="admin-sidebar" aria-label="Open navigation menu"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>Menu</span></button><span class="admin-topbar-title">Store management</span><span class="admin-topbar-email"><?= admin_e($user['email'] ?? '') ?></span></header>
         <div class="admin-content">
             <div class="page-heading"><div><p class="admin-eyebrow">CONTROL CENTRE</p><h1><?= admin_e($title) ?></h1></div></div>
     <?php
@@ -65,6 +65,33 @@ function admin_footer(): void
     ?>
         </div>
     </main>
+        <script>
+        (() => {
+            const sidebar = document.getElementById('admin-sidebar');
+            const toggle = document.querySelector('.admin-menu-toggle');
+            if (!sidebar || !toggle) return;
+            const closeMenu = () => {
+                sidebar.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.setAttribute('aria-label', 'Open navigation menu');
+                document.body.classList.remove('admin-menu-open');
+            };
+            toggle.addEventListener('click', () => {
+                const isOpen = sidebar.classList.toggle('is-open');
+                toggle.setAttribute('aria-expanded', String(isOpen));
+                toggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+                document.body.classList.toggle('admin-menu-open', isOpen);
+            });
+            document.addEventListener('click', event => {
+                if (document.body.classList.contains('admin-menu-open')
+                    && !sidebar.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeMenu();
+            });
+            sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+        })();
+        </script>
         <script src="../assets/js/app.js" defer></script>
     </body>
     </html>
