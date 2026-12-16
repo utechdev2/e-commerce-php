@@ -39,6 +39,7 @@ foreach ($variantInputs as $index => $rawVariantSku) {
     if ($variantSku === '' && $optionRaw === '') continue;
     if ($variantSku === '' || mb_strlen($variantSku) > 80) { $errors[] = 'Every variant needs a SKU of 80 characters or fewer.'; continue; }
     if ($adjustment === false || $variantStock === false || $variantStock < 0) { $errors[] = 'Check the price adjustment and stock for each variant.'; continue; }
+    if ($price !== false && $price + $adjustment < 0) { $errors[] = 'A variant price cannot be negative after its price adjustment.'; continue; }
     $optionValues = [];
     foreach (explode(',', $optionRaw) as $pair) {
         $parts = explode('=', trim($pair), 2);
