@@ -69,6 +69,7 @@ $countQuery = $pdo->prepare(
 );
 $countQuery->execute(['id' => $customer['id']]);
 $unreadNotifications = (int) $countQuery->fetchColumn();
+$latestNotificationId = (int) $pdo->query("SELECT COALESCE(MAX(id),0) FROM in_app_notifications WHERE audience='customer' AND user_id=" . (int) $customer['id'])->fetchColumn();
 
 function account_e(string $value): string
 {
@@ -95,7 +96,7 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
     <link rel="stylesheet" href="<?= account_e($base) ?>/assets/css/app.css">
     <link rel="stylesheet" href="<?= account_e($base) ?>/assets/css/shop.css">
 </head>
-<body>
+<body data-notifications-endpoint="notifications-feed.php" data-notification-unread="<?= $unreadNotifications ?>" data-notification-last-id="<?= $latestNotificationId ?>">
 <header class="site-header account-site-header">
     <a class="brand" href="index.php"><?= account_e((string) $config['app']['name']) ?></a>
     <button class="menu-toggle account-menu-toggle" type="button" aria-expanded="false" aria-label="Open navigation menu"><span></span><span></span><span></span></button>
@@ -107,7 +108,7 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
     </nav>
     <div class="account-header-actions">
         <a class="account-header-notifications" href="notifications.php" aria-label="Notifications">
-            Updates<?php if ($unreadNotifications > 0): ?><span><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?>
+            Updates<?php if ($unreadNotifications > 0): ?><span data-live-unread><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?>
         </a>
         <a class="header-action" href="cart.php">Your bag</a>
     </div>
@@ -210,6 +211,7 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
                     <div><span>Phone number</span><strong><?= account_e((string) ($customer['phone'] ?: 'Not added yet')) ?></strong></div>
                 </div>
                 <p class="account-profile-note">These details are used to help identify your orders and keep you updated.</p>
+                <a class="account-profile-edit" href="profile.php">Manage profile &amp; delivery addresses <span>↗</span></a>
             </section>
 
             <a class="account-notification-card" href="notifications.php">
