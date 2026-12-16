@@ -396,7 +396,7 @@ $subtotal = number_format($subtotalCents / 100, 2);
         }
         let address;
         try { address = JSON.parse(option.dataset.address); } catch (_) { return; }
-        const nameParts = String(address.recipient_name || '').trim().split(/\\s+/, 2);
+        const nameParts = String(address.recipient_name || '').trim().split(/\s+/, 2);
         setValue('first_name', nameParts[0] || '');
         setValue('last_name', nameParts[1] || '');
         Object.entries(fields).forEach(([key, name]) => setValue(name, address[key]));
