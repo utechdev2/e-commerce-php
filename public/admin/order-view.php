@@ -112,6 +112,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $targetStatus = strtolower(trim((string) ($_POST['status'] ?? '')));
+        $statusNote = trim((string) ($_POST['status_note'] ?? ''));
+        if (mb_strlen($statusNote) > 500) throw new DomainException('The order update note must be 500 characters or fewer.');
         $pdo->beginTransaction();
 
         $lockOrder = $pdo->prepare('SELECT id, status FROM orders WHERE order_number = :order_number FOR UPDATE');
@@ -167,6 +169,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'shipped_status' => $targetStatus,
             'delivered_status' => $targetStatus,
             'id' => $lockedOrder['id'],
+        ]);
+
+        $historyInsert = $pdo->prepare(
+            'INSERT INTO order_status_history (order_id, previous_status, new_status, changed_by, note)
+             VALUES (:order_id, :previous_status, :new_status, :changed_by, :note)'
+        );
+        $historyInsert->execute([
+            'order_id' => $lockedOrder['id'],
+            'previous_status' => $currentStatus,
+            'new_status' => $targetStatus,
+            'changed_by' => (int) $user['id'],
+            'note' => $statusNote !== '' ? $statusNote : null,
         ]);
 
         $pdo->commit();
@@ -239,6 +253,9 @@ $paymentQuery->execute(['order_id' => $order['id']]);
 $payments = $paymentQuery->fetchAll();
 $address = json_decode((string) $order['shipping_address'], true) ?: [];
 $nextStatuses = $allowedTransitions[(string) $order['status']] ?? [];
+$historyQuery = $pdo->prepare('SELECT h.previous_status,h.new_status,h.note,h.created_at,u.first_name,u.last_name FROM order_status_history h LEFT JOIN users u ON u.id=h.changed_by WHERE h.order_id=:order_id ORDER BY h.created_at DESC,h.id DESC');
+$historyQuery->execute(['order_id'=>$order['id']]);
+$statusHistory = $historyQuery->fetchAll();
 
 admin_header('Order ' . $order['order_number'], $user);
 ?>
@@ -282,6 +299,8 @@ admin_header('Order ' . $order['order_number'], $user);
                         <option value="<?= admin_e($status) ?>"><?= admin_e(ucfirst($status)) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <label for="status-note">Internal update note (optional)</label>
+                <textarea id="status-note" name="status_note" maxlength="500" rows="2" placeholder="e.g. Customer confirmed delivery details"></textarea>
                 <button class="admin-button" type="submit">Update order</button>
             </form>
         <?php else: ?>
@@ -340,6 +359,16 @@ admin_header('Order ' . $order['order_number'], $user);
             <strong>Total: GH₵ <?= number_format((float) $order['grand_total'], 2) ?></strong></p>
         </section>
     </div>
+
+    <section class="admin-panel order-history-panel">
+        <div class="panel-heading"><div><p class="admin-eyebrow">AUDIT TRAIL</p><h2>Order activity</h2></div></div>
+        <ol class="order-history-list">
+            <li><span class="order-history-dot"></span><div><strong>Order placed</strong><p>Customer submitted this order.</p><small><?= admin_e(date('d M Y H:i', strtotime($order['placed_at']))) ?></small></div></li>
+            <?php foreach($statusHistory as $entry): ?>
+            <li><span class="order-history-dot"></span><div><strong><?= admin_e(ucfirst($entry['new_status'])) ?></strong><p><?= $entry['previous_status'] ? 'Changed from '.admin_e(ucfirst($entry['previous_status'])) : 'Status recorded' ?><?= !empty($entry['first_name']) ? ' by '.admin_e(trim($entry['first_name'].' '.$entry['last_name'])) : '' ?></p><?php if(!empty($entry['note'])): ?><blockquote><?= nl2br(admin_e($entry['note'])) ?></blockquote><?php endif; ?><small><?= admin_e(date('d M Y H:i',strtotime($entry['created_at']))) ?></small></div></li>
+            <?php endforeach; ?>
+        </ol>
+    </section>
 
     <section class="admin-panel delivery-admin-panel">
         <div class="panel-heading"><div><p class="admin-eyebrow">FULFILMENT</p><h2>Delivery tracking</h2></div></div>
