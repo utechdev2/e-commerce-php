@@ -88,5 +88,6 @@ After pulling, import these migrations into the existing `ecommerce_php` databas
 - `database/migrations/20261218_customer_wishlists.sql` — customer wishlists.
 - `database/migrations/20261219_product_reviews.sql` — verified customer reviews.
 - `database/migrations/20261220_promotional_codes.sql` — promotion settings and redemption records.
+- `database/migrations/20261221_order_status_history.sql` — order status audit trail.
 
 See `docs/ADMIN-SETUP.md` for variant management, notification usage, wishlists and review moderation.
