@@ -1,7 +1,7 @@
 # Production Deployment Guide
 
 ## Hosting requirements
-Deploy to a PHP/MariaDB host that supports PHP 8.2+, PDO MySQL, OpenSSL, Fileinfo, Mbstring, sessions, MariaDB 10.6+ or MySQL 8+, Composer 2, HTTPS, writable image uploads and scheduled CLI tasks.
+Deploy to a PHP/MariaDB host that supports PHP 8.2+, PDO MySQL, OpenSSL, Fileinfo, Mbstring, sessions, MariaDB 10.6+ or MySQL 8+, Composer 2, HTTPS and scheduled CLI tasks.
 This is a traditional PHP application. Use PHP hosting (such as cPanel or a PHP-capable VPS), not static-only hosting.
 
 ## 1. Prepare the production database
@@ -47,8 +47,8 @@ php scripts/create-admin.php
 ```
 Use a unique administrator email and a strong password. The script is CLI-only; never insert a plaintext password into the database.
 
-## 6. Upload permissions
-Allow the PHP process to write to public/uploads/ and its product-image subdirectory. Keep permissions restrictive; do not make the entire application tree world-writable. The upload directory contains server rules denying script execution.
+## 6. Product image storage
+New product images are stored in the MySQL `product_images` table as LONGBLOB data and served through `public/image.php`. The PHP process does not need write access to an uploads directory for product images. Keep database backups enabled and monitor database storage usage.
 
 ## 7. Configure the email queue
 Create a cron task (adjust paths for your host):
@@ -68,7 +68,7 @@ Confirm it runs successfully and check Email history after a test order.
 - Verify promotional codes and discount totals.
 - Verify image uploads and image rendering over HTTPS.
 - Confirm PHP errors and stack traces are not displayed to visitors.
-- Configure backups for both database and uploaded images, and test restoration.
+- Configure database backups, including product image BLOB data, and test restoration.
 Do not switch DNS or announce the store until checkout, stock, email and admin checks pass.
 
 ## 9. After launch
