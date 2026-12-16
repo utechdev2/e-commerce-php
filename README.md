@@ -20,6 +20,7 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - Application bootstrap: `app/bootstrap.php`
 - Initial responsive storefront: `public/index.php`
 - Admin inventory adjustments and stock movement audit: `public/admin/inventory.php`
+- Live stock alerts for low and out-of-stock products and variants: `public/admin/stock-alerts.php`
 - Inventory movement migration: `database/migrations/20261216_product_inventory_movements.sql`
 - In-app notification migration: `database/migrations/20261217_in_app_notifications.sql`
 - In-app notifications: customer and admin notification centres with unread counts, mark-as-read controls and 12-second background live updates
