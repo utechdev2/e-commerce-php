@@ -30,10 +30,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: suppliers.php'); exit;
     }
 }
-if (isset($_GET['toggle'])) {
-    $toggleId = filter_var($_GET['toggle'], FILTER_VALIDATE_INT);
-    if ($toggleId) { $stmt=$pdo->prepare('UPDATE suppliers SET is_active=1-is_active WHERE id=:id'); $stmt->execute(['id'=>$toggleId]); }
-    header('Location: suppliers.php'); exit;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_id'])) {
+    Security::requireCsrf();
+    $toggleId = filter_var($_POST['toggle_id'], FILTER_VALIDATE_INT);
+    if ($toggleId) {
+        $stmt = $pdo->prepare('UPDATE suppliers SET is_active=1-is_active WHERE id=:id');
+        $stmt->execute(['id' => $toggleId]);
+    }
+    header('Location: suppliers.php');
+    exit;
 }
 $edit = null;
 if (isset($_GET['edit'])) { $stmt=$pdo->prepare('SELECT * FROM suppliers WHERE id=:id'); $stmt->execute(['id'=>(int)$_GET['edit']]); $edit=$stmt->fetch() ?: null; }
@@ -52,6 +57,6 @@ admin_header('Suppliers', $user);
 <button class="admin-button" type="submit">Save supplier</button><?php if($edit): ?> <a class="cancel-link" href="suppliers.php">Cancel</a><?php endif; ?></form></section>
 <section class="admin-panel"><div class="panel-heading"><div><p class="admin-eyebrow">SUPPLIER DIRECTORY</p><h2><?= count($suppliers) ?> suppliers</h2></div></div>
 <?php if(!$suppliers): ?><div class="empty-admin"><h3>No suppliers yet</h3><p>Add a supplier to start creating purchase orders.</p></div><?php else: ?><div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Contact</th><th>Orders</th><th>Status</th><th></th></tr></thead><tbody>
-<?php foreach($suppliers as $s): ?><tr><td><strong><?= admin_e($s['name']) ?></strong><small class="table-subtext"><?= admin_e($s['email'] ?: $s['phone']) ?></small></td><td><?= admin_e($s['contact_person'] ?: '—') ?></td><td><?= (int)$s['order_count'] ?></td><td><?= (int)$s['is_active'] ? 'Active' : 'Inactive' ?></td><td><a class="table-action" href="?edit=<?= (int)$s['id'] ?>">Edit</a> · <a class="table-action" href="?toggle=<?= (int)$s['id'] ?>"><?= (int)$s['is_active'] ? 'Disable' : 'Enable' ?></a></td></tr><?php endforeach; ?>
+<?php foreach($suppliers as $s): ?><tr><td><strong><?= admin_e($s['name']) ?></strong><small class="table-subtext"><?= admin_e($s['email'] ?: $s['phone']) ?></small></td><td><?= admin_e($s['contact_person'] ?: '—') ?></td><td><?= (int)$s['order_count'] ?></td><td><?= (int)$s['is_active'] ? 'Active' : 'Inactive' ?></td><td><a class="table-action" href="?edit=<?= (int)$s['id'] ?>">Edit</a> · <form method="post" style="display:inline"><input type="hidden" name="_csrf" value="<?= admin_e(Security::csrfToken()) ?>"><input type="hidden" name="toggle_id" value="<?= (int)$s['id'] ?>"><button class="text-action" type="submit"><?= (int)$s['is_active'] ? 'Disable' : 'Enable' ?></button></form></td></tr><?php endforeach; ?>
 </tbody></table></div><?php endif; ?></section></div>
 <?php admin_footer(); ?>
