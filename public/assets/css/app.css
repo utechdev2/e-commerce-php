@@ -516,3 +516,72 @@ html{scroll-padding-top:100px}body{background:var(--surface);color:var(--ink)}::
 @media(max-width:700px){.site-header{height:68px;padding-inline:16px;gap:10px}.brand{font-size:23px}.site-header nav{display:none}.header-tools{margin-left:auto;gap:6px}.account-link,.bag-link{padding:9px 12px;font-size:10px}.menu-toggle{width:38px;height:38px;flex:0 0 38px}.home-hero{min-height:650px;padding:90px 25px 80px;background-image:linear-gradient(90deg,rgba(239,239,229,.96),rgba(239,239,229,.72)),url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1100&q=82');background-position:center}.home-hero h1{font-size:clamp(58px,16vw,88px)}.hero-description{font-size:13px}.hero-actions{align-items:flex-start;flex-direction:column;gap:18px}.hero-caption{left:25px;right:25px;bottom:20px}.hero-side-note{display:none}.home-intro{padding:78px 22px}.home-departments,.home-featured{padding:72px 18px}.home-section-heading{align-items:flex-start;flex-direction:column;margin-bottom:25px}.home-section-heading h2{font-size:39px}.section-index{display:none}.home-department-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-department-card{min-height:260px;padding:15px;border-radius:13px}.home-department-title{font-size:27px}.home-department-top{font-size:8px}.home-department-cta{font-size:9px}.home-department-count{font-size:8px}.home-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.home-product-card h3{font-size:18px}.home-product-meta{font-size:8px}.home-product-description{font-size:10px}.home-product-price{font-size:11px}.home-view-product{font-size:9px;padding:9px 12px}.home-story{margin:18px 14px 55px;border-radius:16px}.home-story-image{min-height:280px}.home-story-copy{padding:35px 24px}.home-story h2{font-size:40px}.home-promise{grid-template-columns:1fr;padding:38px 24px;gap:22px}.home-promise>div{border-right:0;border-bottom:1px solid rgba(32,37,31,.12);padding:0 0 18px}.home-promise>div:last-child{border:0}.footer-main{gap:16px}.footer-bottom{gap:12px;flex-direction:column}}
 @media(max-width:380px){.brand{font-size:20px}.account-link,.bag-link{padding:8px 9px}.header-tools{gap:4px}.menu-toggle{width:35px;height:35px;flex-basis:35px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* HOMEPAGE REGRESSION FIX — keep hero media behind readable white copy
+   and restore department photography after the legacy background shorthand. */
+.home-hero{
+  background-color:#26352c!important;
+  background-image:none!important;
+  color:#fff;
+}
+.home-hero .hero-backdrop{
+  z-index:0;
+  background-image:
+    linear-gradient(90deg,rgba(24,35,29,.88) 0%,rgba(24,35,29,.70) 38%,rgba(24,35,29,.18) 100%),
+    url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=2200&q=88');
+  background-position:center,center 42%;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+.home-hero .hero-backdrop:after{
+  background:linear-gradient(0deg,rgba(18,27,22,.35),transparent 48%);
+}
+.home-hero .hero-inner{position:relative;z-index:2;color:#fff}
+.home-hero .hero-kicker,.home-hero .eyebrow{color:#f2d9d2}
+.home-hero h1,.home-hero h1 em{color:#fff}
+.home-hero h1 em{text-decoration-color:rgba(255,255,255,.5)}
+.home-hero .hero-description{color:rgba(255,255,255,.9)}
+.home-hero .text-action{color:#fff}
+.home-hero .hero-caption,.home-hero .hero-side-note{color:rgba(255,255,255,.82)}
+.home-hero .hero-kicker span{background:#e5b6a4}
+.home-hero .primary-action{background:#a85f4d;border-color:#a85f4d;color:#fff}
+.home-hero .primary-action:hover{background:#874936;border-color:#874936}
+
+/* These explicit background-image declarations must follow the older
+   background shorthand used by the general department-card styling. */
+.home-department-card{
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-position:center!important;
+}
+.home-department-card:before{
+  z-index:0;
+  background:linear-gradient(180deg,rgba(20,27,22,.12),rgba(20,27,22,.08) 35%,rgba(20,27,22,.72));
+}
+.home-department-top,.home-department-bottom{z-index:2}
+.home-department-count{z-index:2}
+.home-department-card.home-beauty{
+  background-image:url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1800&q=85')!important;
+  background-position:center 46%!important;
+}
+.home-department-card.home-fashion{
+  background-image:url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1800&q=85')!important;
+  background-position:center 42%!important;
+}
+.home-department-card.home-department-bags-accessories{
+  background-image:url('https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1800&q=85')!important;
+  background-position:center 48%!important;
+}
+.home-department-card.home-department-home-living{
+  background-image:url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=85')!important;
+  background-position:center 52%!important;
+}
+@media(max-width:700px){
+  .home-hero{background-image:none!important}
+  .home-hero .hero-backdrop{
+    background-image:
+      linear-gradient(90deg,rgba(24,35,29,.82),rgba(24,35,29,.48)),
+      url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=85');
+    background-position:center,58% center;
+  }
+}
