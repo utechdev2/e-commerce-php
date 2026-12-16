@@ -21,6 +21,7 @@ final class OrderMailer
         foreach ($items as $item) {
             $qty = max(0, (int)($item['quantity'] ?? 0));
             $product = (string)($item['name'] ?? $item['product_name'] ?? 'Product');
+            $variantLabel = trim((string)($item['variant_label'] ?? ''));
             $amount = isset($item['line_total']) ? (float)$item['line_total'] : (float)($item['line_cents'] ?? 0) / 100;
             $imageUrl = $this->productImageUrl((string)($item['image_path'] ?? ''));
             $thumbnail = '<td width="76" valign="middle" style="width:76px;padding:12px 14px 12px 0;border-bottom:1px solid #eee9e5">'
@@ -28,8 +29,8 @@ final class OrderMailer
                     ? '<img src="'.self::e($imageUrl).'" width="64" height="76" alt="'.self::e($product).'" style="display:block;width:64px;height:76px;object-fit:cover;border:0;border-radius:5px;background:#f3f1ee">'
                     : '<div aria-hidden="true" style="width:64px;height:76px;border-radius:5px;background:#f3f1ee">&nbsp;</div>')
                 . '</td>';
-            $rows .= '<tr>'.$thumbnail.'<td style="padding:16px 12px 16px 0;border-bottom:1px solid #eee9e5;font-size:13px;line-height:1.5;color:#393431">'.self::e($product).'<div style="padding-top:4px;font-size:11px;color:#938981">Quantity: '.$qty.'</div></td><td align="right" valign="middle" style="padding:16px 0;border-bottom:1px solid #eee9e5;white-space:nowrap;font-size:13px;font-weight:bold;color:#393431">GH₵ '.number_format($amount,2).'</td></tr>';
-            $plainItems[] = '- '.$product.' x '.$qty.' — GH₵ '.number_format($amount,2);
+            $rows .= '<tr>'.$thumbnail.'<td style="padding:16px 12px 16px 0;border-bottom:1px solid #eee9e5;font-size:13px;line-height:1.5;color:#393431">'.self::e($product).($variantLabel !== '' ? '<div style="padding-top:4px;font-size:11px;color:#77716b">'.self::e($variantLabel).'</div>' : '').'<div style="padding-top:4px;font-size:11px;color:#938981">Quantity: '.$qty.'</div></td><td align="right" valign="middle" style="padding:16px 0;border-bottom:1px solid #eee9e5;white-space:nowrap;font-size:13px;font-weight:bold;color:#393431">GH₵ '.number_format($amount,2).'</td></tr>';
+            $plainItems[] = '- '.$product.($variantLabel !== '' ? ' ('.$variantLabel.')' : '').' x '.$qty.' — GH₵ '.number_format($amount,2);
         }
         if ($rows === '') $rows = '<tr><td colspan="2" style="padding:16px 0;color:#827971">Your order details are being prepared.</td></tr>';
         $total = number_format((float)($order['grand_total'] ?? 0),2);
