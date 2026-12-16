@@ -54,6 +54,10 @@ Before using Inventory for the first time, import `database/migrations/20261216_
 
 Before opening the notification centre, import `database/migrations/20261217_in_app_notifications.sql` into the existing `ecommerce_php` database using phpMyAdmin. The admin sidebar then displays an unread count and **Notifications** lists new orders and customer order-status activity. Customers with accounts can open `notifications.php` to review order updates and mark them as read. Signed-in customer and admin pages poll for new notifications every 12 seconds and show an in-page alert without requiring a manual refresh. The customer profile page (`profile.php`) allows customers to update their name and phone number and manage saved delivery addresses. Guest shoppers continue to receive email updates and can use their private order-tracking link.
 
+## Customer wishlists
+
+After importing `database/migrations/20261218_customer_wishlists.sql`, signed-in customers can save an active product from its product detail page using **Save to wishlist**. The customer account dashboard links to `wishlist.php`, where shoppers can view saved products, open product details or remove items. The wishlist is private to the signed-in customer. Guests can sign in before saving an item.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
