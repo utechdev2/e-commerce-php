@@ -41,6 +41,7 @@ function admin_header(string $title, array $user): void
         <a href="<?= admin_e(admin_url('index.php')) ?>">Overview</a>
         <a href="<?= admin_e(admin_url('products.php')) ?>">Products</a>
         <a href="<?= admin_e(admin_url('inventory.php')) ?>">Inventory</a>
+        <a href="<?= admin_e(admin_url('stock-alerts.php')) ?>">Stock alerts</a>
         <a href="<?= admin_e(admin_url('categories.php')) ?>">Categories</a>
         <a href="<?= admin_e(admin_url('orders.php')) ?>">Orders</a>
         <a href="<?= admin_e(admin_url('analytics.php')) ?>">Store analytics</a>
