@@ -123,13 +123,16 @@ $filterActive = $search !== '' || $selectedChildId !== null || $inStockOnly || $
 <body>
 <header class="site-header">
     <a class="brand" href="index.php"><?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></a>
-    <nav aria-label="Main navigation">
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
         <?php foreach ($departments as $department): ?>
             <a href="category.php?slug=<?= e($department['slug']) ?>"><?= e($department['name']) ?></a>
         <?php endforeach; ?>
         <a href="index.php#our-story">Our story</a>
     </nav>
     <a class="header-action" href="index.php#departments">Back to home</a>
+    <button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
 </header>
 <main class="catalogue">
     <div class="breadcrumbs"><a href="index.php">Home</a><?php if ($parent): ?> <span>/</span> <a href="category.php?slug=<?= e($parent['slug']) ?>"><?= e($parent['name']) ?></a><?php endif; ?> <span>/</span> <?= e($category['name']) ?></div>
@@ -221,5 +224,33 @@ $filterActive = $search !== '' || $selectedChildId !== null || $inStockOnly || $
     <?php endif; ?>
 </main>
 <footer><span><?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></span><span>Beauty · Fashion · Accessories · Home</span></footer>
+<script>
+    (() => {
+        const toggle = document.querySelector('.menu-toggle');
+        const nav = document.querySelector('.main-nav');
+        if (!toggle || !nav) return;
+
+        const closeMenu = () => {
+            nav.classList.remove('is-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Open navigation menu');
+        };
+
+        toggle.addEventListener('click', () => {
+            const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+            nav.classList.toggle('is-open', !isOpen);
+            toggle.setAttribute('aria-expanded', String(!isOpen));
+            toggle.setAttribute('aria-label', isOpen ? 'Open navigation menu' : 'Close navigation menu');
+        });
+
+        nav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeMenu();
+        });
+        document.addEventListener('click', event => {
+            if (!nav.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+        });
+    })();
+</script>
 <script src="assets/js/app.js" defer></script></body>
 </html>
