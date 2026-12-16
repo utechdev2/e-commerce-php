@@ -58,6 +58,12 @@ Before opening the notification centre, import `database/migrations/20261217_in_
 
 After importing `database/migrations/20261218_customer_wishlists.sql`, signed-in customers can save an active product from its product detail page using **Save to wishlist**. The customer account dashboard links to `wishlist.php`, where shoppers can view saved products, open product details or remove items. The wishlist is private to the signed-in customer. Guests can sign in before saving an item.
 
+## Verified customer reviews
+
+Import `database/migrations/20261219_product_reviews.sql` before enabling reviews. A signed-in customer can submit one review per product per delivered order. Reviews are stored as **pending** and do not appear on the storefront until approved.
+
+Admins and managers can open **Product reviews** from the control-centre sidebar at `/admin/reviews.php`. The moderation screen lists pending, approved and rejected submissions, with controls to approve or reject pending reviews. Product pages show the average rating and approved review count.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
