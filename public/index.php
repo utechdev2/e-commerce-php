@@ -57,7 +57,7 @@ $departments = $departmentsQuery->fetchAll();
     <meta name="theme-color" content="#eeefed">
     <title><?= homeEscape($appName) ?> — Find your everyday favourite</title>
     <meta name="description" content="Discover beauty, fashion, bags, accessories and home essentials at <?= homeEscape($appName) ?>. Find your next everyday favourite.">
-    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css">
+    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css?v=20261216-mobile-account">
 </head>
 <body class="home-page">
     <header class="site-header">
