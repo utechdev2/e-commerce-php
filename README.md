@@ -25,6 +25,7 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - In-app notifications: customer and admin notification centres with unread counts, mark-as-read controls and 12-second background live updates
 - Customer profile management: editable name and phone details plus a saved delivery address book
 - Verified customer reviews: delivered-order eligibility, pending moderation, and approved ratings on product pages
+- Promotional codes: percentage/fixed discounts, validity windows, minimum spend, usage caps and redemption records
 - Product variants: per-variant SKU, option values, price adjustments and stock; selected options are carried through cart, checkout and order records
 - Branded navigation loader: custom animated transition for internal page navigation and form submissions
 
@@ -85,5 +86,6 @@ After pulling, import these migrations into the existing `ecommerce_php` databas
 - `database/migrations/20261217_in_app_notifications.sql` — in-app notifications.
 - `database/migrations/20261218_customer_wishlists.sql` — customer wishlists.
 - `database/migrations/20261219_product_reviews.sql` — verified customer reviews.
+- `database/migrations/20261220_promotional_codes.sql` — promotion settings and redemption records.
 
 See `docs/ADMIN-SETUP.md` for variant management, notification usage, wishlists and review moderation.
