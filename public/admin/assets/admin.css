@@ -207,3 +207,21 @@
 
 /* Promotion management */
 .promotion-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.promotion-fields label{display:flex;flex-direction:column;gap:7px;font-size:.9rem}.promotion-fields input,.promotion-fields select{width:100%;min-width:0}.promotion-fields small{color:#777}.promotion-active{display:flex;align-items:center;gap:9px;margin:18px 0}.promotion-active input{width:auto}.inline-promotion-action{display:inline-block;margin-left:10px}.text-action{border:0;background:none;text-decoration:underline;cursor:pointer;color:inherit;font:inherit;font-size:.86rem}@media(max-width:640px){.promotion-fields{grid-template-columns:1fr}}
+
+/* Advanced order workspace */
+.orders-result-count{margin:7px 0 0;color:var(--muted);font-size:11px}
+.orders-filter-form{display:grid;grid-template-columns:minmax(190px,2fr) repeat(3,minmax(130px,1fr)) auto;gap:12px;align-items:end;margin:0 0 20px;padding:17px;background:#f8f7f4;border:1px solid var(--line);border-radius:10px}
+.orders-filter-form label{display:grid;gap:6px;color:var(--muted);font-size:10px;font-weight:600}
+.orders-filter-form input,.orders-filter-form select{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink)}
+.orders-filter-actions{display:flex;align-items:center;gap:12px;white-space:nowrap}.orders-filter-actions>a{font-size:10px;color:var(--muted)}
+.orders-pagination{display:flex;justify-content:space-between;align-items:center;gap:15px;padding-top:18px;color:var(--muted);font-size:10px}
+.orders-pagination>div{display:flex;gap:8px}.orders-pagination a{padding:9px 13px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink)}
+.order-history-list{list-style:none;margin:0;padding:0 0 0 5px;display:grid}
+.order-history-list li{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);gap:13px;padding:0 0 22px}
+.order-history-list li:not(:last-child):before{content:"";position:absolute;left:5px;top:13px;bottom:-1px;width:1px;background:var(--line)}
+.order-history-dot{position:relative;z-index:1;width:11px;height:11px;margin-top:3px;border:2px solid #a75f68;border-radius:50%;background:#fff}
+.order-history-list strong{font:500 16px Georgia,serif}.order-history-list p{margin:5px 0;color:var(--muted);font-size:10px;line-height:1.6}.order-history-list small{font-size:9px;color:#999}.order-history-list blockquote{margin:8px 0;padding:9px 12px;border-left:2px solid #c18c90;background:#f8f6f3;color:#5d5752;font-size:10px}
+.order-status-form textarea{width:100%;min-height:60px;padding:10px;border:1px solid var(--line);border-radius:5px;resize:vertical}
+.status-pill.status-pending{background:#fff2d8;color:#8b641d}.status-pill.status-confirmed{background:#e8edf8;color:#3d5c91}.status-pill.status-processing{background:#f0e9f7;color:#71508b}.status-pill.status-shipped{background:#e5f0f3;color:#376c7b}.status-pill.status-delivered{background:#e5f2e8;color:#356345}.status-pill.status-cancelled,.status-pill.status-refunded{background:#f8e7e6;color:#8a403a}
+@media(max-width:1000px){.orders-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.orders-filter-actions{align-self:end}}
+@media(max-width:560px){.orders-filter-form{grid-template-columns:1fr}.orders-filter-form .orders-filter-actions{justify-content:space-between}.orders-management>.panel-heading{align-items:flex-start}.orders-pagination{align-items:flex-start;flex-direction:column}}
