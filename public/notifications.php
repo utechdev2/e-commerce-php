@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $services=require dirname(__DIR__).'/app/bootstrap.php';$pdo=($services['database'])();$config=$services['config'];
-use App\\Core\\Security;
+use App\Core\\Security;
 Security::startSession();
 $user=$_SESSION['customer_user']??null;
 if(!is_array($user)||empty($user['id'])){header('Location: login.php');exit;}
