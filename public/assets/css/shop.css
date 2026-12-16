@@ -210,13 +210,11 @@
   background:rgba(238,239,237,.96);
 }
 .account-site-header .brand{font:600 25px var(--serif);white-space:nowrap}
-.account-site-header .main-nav{display:flex;justify-content:center;align-items:center;gap:clamp(14px,2.4vw,34px)}
 .account-site-header .main-nav a{font-size:11px;color:#625d58;white-space:nowrap}
 .account-header-actions{display:flex;align-items:center;gap:12px}
 .account-header-notifications{display:inline-flex;align-items:center;gap:7px;font-size:10px;color:var(--muted)}
 .account-header-notifications span{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--accent);color:white;font-size:9px;font-weight:700}
 .account-site-header .header-action{display:inline-flex;align-items:center;padding:10px 15px;border:1px solid var(--line);border-radius:99px;font-size:10px}
-.account-menu-toggle{display:none}
 .account-dashboard{max-width:1320px;min-height:70vh;margin:0 auto;padding:42px 7.2% 85px}
 .account-welcome{
   display:flex;justify-content:space-between;align-items:center;gap:24px;
@@ -292,8 +290,7 @@
 .account-dashboard-bottom button:hover{border-color:var(--accent);color:var(--accent-dark)}
 @media(max-width:1050px){
  .account-site-header{gap:18px;padding:0 4%}
- .account-site-header .main-nav{gap:14px}
- .account-dashboard{padding-left:5%;padding-right:5%}
+  .account-dashboard{padding-left:5%;padding-right:5%}
  .account-welcome{padding:31px}
  .account-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .account-dashboard-grid{grid-template-columns:minmax(0,1.25fr) minmax(250px,.85fr)}
@@ -303,11 +300,7 @@
 @media(max-width:700px){
  .account-site-header{grid-template-columns:1fr auto auto;gap:10px;min-height:68px;padding:0 15px;margin:0 8px;width:calc(100% - 16px);border-radius:0 0 18px 18px}
  .account-site-header .brand{font-size:21px}
- .account-menu-toggle{display:flex}
- .account-site-header .main-nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;flex-direction:column;align-items:stretch;gap:0;padding:8px;background:rgba(247,247,245,.98);border:1px solid var(--line);border-radius:17px;box-shadow:0 14px 34px rgba(41,39,37,.13)}
- .account-site-header .main-nav.is-open{display:flex}
- .account-site-header .main-nav a{padding:13px;border-radius:10px}
- .account-header-actions{gap:8px}
+     .account-header-actions{gap:8px}
  .account-header-notifications{font-size:0}
  .account-header-notifications span{font-size:9px}
  .account-site-header .header-action{padding:8px 11px;font-size:9px}
@@ -338,8 +331,7 @@
 @media(max-width:390px){
  .account-site-header{grid-template-columns:1fr auto;row-gap:0}
  .account-site-header .brand{grid-column:1}
- .account-menu-toggle{grid-column:2;grid-row:1}
- .account-header-actions{grid-column:1/-1;justify-content:flex-end;padding:0 0 9px}
+  .account-header-actions{grid-column:1/-1;justify-content:flex-end;padding:0 0 9px}
  .account-dashboard-order{grid-template-columns:minmax(0,1fr) auto}
  .account-order-side{grid-column:2;grid-row:1}
  .account-order-open{grid-column:1/-1;justify-self:start;padding-left:39px}
