@@ -100,7 +100,7 @@ if ($uploadFiles && is_array($uploadFiles['name'] ?? null)) {
         if ($size < 1 || $size > 5 * 1024 * 1024 || !is_uploaded_file($tmp)) { $errors[] = 'Each image must be a valid upload no larger than 5 MB.'; break; }
         $mime = $finfo->file($tmp);
         if (!isset($allowed[$mime])) { $errors[] = 'Only JPG, PNG and WebP images are accepted.'; break; }
-        $validUploads[] = ['tmp' => $tmp, 'extension' => $allowed[$mime], 'alt' => $name];
+        $validUploads[] = ['tmp' => $tmp, 'extension' => $allowed[$mime], 'mime' => $mime, 'alt' => $name];
     }
 }
 if ($errors) {
@@ -165,32 +165,35 @@ try {
         }
     }
 
-    $uploadDir = dirname(__DIR__) . '/uploads/products';
-    if ($validUploads && !is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
-        throw new RuntimeException('Could not create the product image directory.');
-    }
     $existingCountStmt = $pdo->prepare('SELECT COUNT(*) FROM product_images WHERE product_id = :id');
     $existingCountStmt->execute(['id' => $productId]);
     $imageCount = (int) $existingCountStmt->fetchColumn();
 
     foreach ($validUploads as $upload) {
-        $filename = bin2hex(random_bytes(16)) . '.' . $upload['extension'];
-        $destination = $uploadDir . '/' . $filename;
-        if (!move_uploaded_file($upload['tmp'], $destination)) {
-            throw new RuntimeException('An uploaded image could not be saved.');
+        $imageData = file_get_contents($upload['tmp']);
+        if ($imageData === false || $imageData === '') {
+            throw new RuntimeException('An uploaded image could not be read.');
         }
-        $relativePath = 'uploads/products/' . $filename;
+
         $imageInsert = $pdo->prepare(
-            'INSERT INTO product_images (product_id,image_path,alt_text,sort_order,is_primary)
-             VALUES (:product_id,:image_path,:alt_text,:sort_order,:is_primary)'
+            'INSERT INTO product_images
+                (product_id, image_path, image_data, mime_type, alt_text, sort_order, is_primary)
+             VALUES
+                (:product_id, :image_path, :image_data, :mime_type, :alt_text, :sort_order, :is_primary)'
         );
-        $imageInsert->execute([
-            'product_id' => $productId,
-            'image_path' => $relativePath,
-            'alt_text' => $upload['alt'],
-            'sort_order' => $imageCount,
-            'is_primary' => $imageCount === 0 ? 1 : 0,
-        ]);
+        $imageInsert->bindValue(':product_id', $productId, PDO::PARAM_INT);
+        $imageInsert->bindValue(':image_path', '', PDO::PARAM_STR);
+        $imageInsert->bindValue(':image_data', $imageData, PDO::PARAM_LOB);
+        $imageInsert->bindValue(':mime_type', $upload['mime'], PDO::PARAM_STR);
+        $imageInsert->bindValue(':alt_text', $upload['alt'], PDO::PARAM_STR);
+        $imageInsert->bindValue(':sort_order', $imageCount, PDO::PARAM_INT);
+        $imageInsert->bindValue(':is_primary', $imageCount === 0 ? 1 : 0, PDO::PARAM_INT);
+        $imageInsert->execute();
+
+        $imageId = (int) $pdo->lastInsertId();
+        $imagePath = 'image.php?id=' . $imageId;
+        $pathUpdate = $pdo->prepare('UPDATE product_images SET image_path = :image_path WHERE id = :id');
+        $pathUpdate->execute(['image_path' => $imagePath, 'id' => $imageId]);
         $imageCount++;
     }
 

@@ -85,6 +85,8 @@ CREATE TABLE IF NOT EXISTS product_images (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     product_id BIGINT UNSIGNED NOT NULL,
     image_path VARCHAR(255) NOT NULL,
+    image_data LONGBLOB NULL,
+    mime_type VARCHAR(100) NULL,
     alt_text VARCHAR(190) NULL,
     sort_order INT NOT NULL DEFAULT 0,
     is_primary TINYINT(1) NOT NULL DEFAULT 0,
