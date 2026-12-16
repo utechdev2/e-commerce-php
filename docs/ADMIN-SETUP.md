@@ -80,6 +80,10 @@ Open **Store analytics** from the admin sidebar to review order value and valid 
 
 Open **Stock alerts** from the admin sidebar to see active tracked products and active variants that are out of stock or at/below the selected threshold. The default threshold is five units and can be changed on the page (1–1,000). Products with active variants are monitored by variant; their parent product quantity is not double-counted. The alert list is calculated from current stock whenever the page loads and does not require a migration. Use **Manage** to open the product editor, or **Inventory** for manual stock adjustments.
 
+## Suppliers and purchase orders
+
+Import `database/migrations/20261222_supplier_purchase_orders.sql` before opening the procurement pages. Use **Suppliers** in the admin sidebar to add supplier contact details and enable or disable suppliers. Open **Purchase orders** to create a supplier order with product or variant lines, quantities, unit costs and an expected delivery date. Creating a purchase order does not change stock. Open the order and use **Receive stock** when goods physically arrive; partial deliveries are supported and each receipt is recorded with the administrator, date, reference, SKU and before/after quantity. Stock is increased against the selected variant when a variant is ordered, otherwise against the base product. A purchase order can only be cancelled before any goods have been received.
+
 ## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
