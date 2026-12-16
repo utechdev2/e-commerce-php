@@ -46,6 +46,7 @@ $values = [
 ];
 $savedAddresses = [];
 $defaultAddressId = 0;
+$selectedAddressId = 0;
 if ($customer) {
     $addressQuery = $pdo->prepare(
         "SELECT id, label, recipient_name, phone, address_line_1, address_line_2, city, region, is_default
@@ -56,14 +57,19 @@ if ($customer) {
     $savedAddresses = $addressQuery->fetchAll(PDO::FETCH_ASSOC);
     if ($savedAddresses) {
         $defaultAddressId = (int) $savedAddresses[0]['id'];
-        $recipientParts = preg_split('/\\s+/', trim((string) $savedAddresses[0]['recipient_name']), 2) ?: [];
-        $values['first_name'] = $recipientParts[0] ?? $values['first_name'];
-        $values['last_name'] = $recipientParts[1] ?? '';
-        $values['phone'] = (string) $savedAddresses[0]['phone'];
-        $values['address_line_1'] = (string) $savedAddresses[0]['address_line_1'];
-        $values['address_line_2'] = (string) ($savedAddresses[0]['address_line_2'] ?? '');
-        $values['city'] = (string) $savedAddresses[0]['city'];
-        $values['region'] = (string) $savedAddresses[0]['region'];
+        $selectedAddressId = $_SERVER['REQUEST_METHOD'] === 'POST'
+            ? (int) ($_POST['saved_address_choice'] ?? 0)
+            : $defaultAddressId;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $recipientParts = preg_split('/\\s+/', trim((string) $savedAddresses[0]['recipient_name']), 2) ?: [];
+            $values['first_name'] = $recipientParts[0] ?? $values['first_name'];
+            $values['last_name'] = $recipientParts[1] ?? '';
+            $values['phone'] = (string) $savedAddresses[0]['phone'];
+            $values['address_line_1'] = (string) $savedAddresses[0]['address_line_1'];
+            $values['address_line_2'] = (string) ($savedAddresses[0]['address_line_2'] ?? '');
+            $values['city'] = (string) $savedAddresses[0]['city'];
+            $values['region'] = (string) $savedAddresses[0]['region'];
+        }
     }
 }
 $error = '';
@@ -335,7 +341,7 @@ $subtotal = number_format($subtotalCents / 100, 2);
                         <select id="saved-address-choice">
                             <option value="">Enter a different address</option>
                             <?php foreach ($savedAddresses as $savedAddress): ?>
-                                <option value="<?= (int) $savedAddress['id'] ?>" data-address="<?= checkout_e(json_encode($savedAddress, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)) ?>" <?= (int) $savedAddress['id'] === $defaultAddressId ? 'selected' : '' ?>><?= checkout_e(($savedAddress['label'] ?: 'Saved address') . ' — ' . $savedAddress['address_line_1'] . ', ' . $savedAddress['city']) ?><?= !empty($savedAddress['is_default']) ? ' (Default)' : '' ?></option>
+                                <option value="<?= (int) $savedAddress['id'] ?>" data-address="<?= checkout_e(json_encode($savedAddress, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)) ?>" <?= (int) $savedAddress['id'] === $selectedAddressId ? 'selected' : '' ?>><?= checkout_e(($savedAddress['label'] ?: 'Saved address') . ' — ' . $savedAddress['address_line_1'] . ', ' . $savedAddress['city']) ?><?= !empty($savedAddress['is_default']) ? ' (Default)' : '' ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
