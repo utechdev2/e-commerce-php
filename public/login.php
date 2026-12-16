@@ -60,13 +60,19 @@ function login_e(string $value): string
     <title>Sign in — <?= login_e((string) $config['app']['name']) ?></title>
     <link rel="stylesheet" href="<?= login_e($base) ?>/assets/css/app.css">
     <link rel="stylesheet" href="<?= login_e($base) ?>/assets/css/shop.css">
+    <style>
+        .auth-admin-link{display:inline-flex;align-items:center;gap:7px;margin-top:24px;padding-top:17px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;transition:color .2s ease}
+        .auth-admin-link a{color:var(--accent-dark);font-weight:700}
+        .auth-admin-link a:hover,.auth-admin-link a:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+    </style>
 </head>
 <body>
 <header class="site-header">
     <a class="brand" href="index.php"><?= login_e((string) $config['app']['name']) ?></a>
     <nav aria-label="Main navigation" class="main-nav" id="main-nav"><a href="category.php?slug=beauty-cosmetics">Beauty</a><a href="category.php?slug=fashion-clothing">Fashion</a></nav>
     <a class="header-action" href="cart.php">Your bag</a>
-<button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button></header>
+    <button class="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button>
+</header>
 <main class="auth-page">
     <section class="auth-card auth-card-compact">
         <p class="eyebrow">GOOD TO HAVE YOU BACK</p>
@@ -80,9 +86,11 @@ function login_e(string $value): string
             <button class="primary-action auth-submit" type="submit">Sign in <span>↗</span></button>
         </form>
         <p class="auth-switch">New here? <a href="register.php">Create an account</a></p>
+        <p class="auth-admin-link">Store team? <a href="admin/login.php">Admin sign in ↗</a></p>
         <a class="auth-back" href="index.php">← Back to the store</a>
     </section>
 </main>
 <footer><span><?= login_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
-<script src="assets/js/app.js" defer></script></body>
+<script src="assets/js/app.js" defer></script>
+</body>
 </html>
