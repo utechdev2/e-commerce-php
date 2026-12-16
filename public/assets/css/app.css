@@ -83,6 +83,7 @@ button, input, select, textarea { border-radius: var(--radius-sm); }
 /* Navigation links are NEVER displayed across the header.
    The same dropdown is used on desktop, tablet and mobile. */
 .site-header nav.main-nav {
+  z-index: 130;
   display: none;
   position: absolute;
   top: calc(100% + 10px);
