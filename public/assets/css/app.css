@@ -453,3 +453,64 @@ button,.button,.form-submit,.auth-submit{
     gap:14px;
   }
 }
+
+
+/* One consistent hamburger navigation across mobile, tablet and desktop. */
+.site-header{
+  position:relative;
+  z-index:30;
+}
+.site-header .menu-toggle{
+  display:flex;
+  flex:0 0 44px;
+}
+.site-header nav.main-nav{
+  display:none;
+  position:absolute;
+  top:calc(100% + 8px);
+  right:0;
+  left:auto;
+  min-width:min(340px,calc(100vw - 32px));
+  max-width:calc(100vw - 32px);
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  padding:9px;
+  background:rgba(247,247,245,.98);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:0 16px 36px rgba(41,39,37,.12);
+}
+.site-header nav.main-nav.is-open{
+  display:flex;
+}
+.site-header nav.main-nav a{
+  padding:14px 13px;
+  font-size:13px;
+  border-radius:12px;
+}
+.site-header nav.main-nav a:hover{
+  background:rgba(167,95,104,.09);
+}
+.home-page .site-header{
+  grid-template-columns:1fr auto auto;
+  gap:16px;
+  height:76px;
+  padding-left:5%;
+  padding-right:5%;
+}
+.home-page .main-nav{
+  display:none;
+}
+.home-page .main-nav.is-open{
+  display:flex;
+}
+@media(max-width:700px){
+  .home-page .site-header{
+    grid-template-columns:1fr auto auto;
+    gap:10px;
+    height:70px;
+    padding-left:16px;
+    padding-right:16px;
+  }
+}
