@@ -78,4 +78,4 @@ See `docs/PROJECT-PLAN.md` for the full scope and launch decisions.
 
 See `docs/ORDER-EMAIL-SETUP.md` to configure branded customer emails, apply the email outbox migration, schedule retries and monitor delivery history.
 
-After pulling, also import `database/migrations/20261217_in_app_notifications.sql` into `ecommerce_php` to enable in-app notifications. See `docs/ADMIN-SETUP.md` for variant management and notification usage.
+After pulling, import these migrations into the existing `ecommerce_php` database if you have not already done so:\n\n- `database/migrations/20261217_in_app_notifications.sql` — in-app notifications.\n- `database/migrations/20261218_customer_wishlists.sql` — customer wishlists.\n\nSee `docs/ADMIN-SETUP.md` for variant management, notification usage and wishlist details.
