@@ -48,21 +48,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Administrator sign in</title>
+    <meta name="theme-color" content="#292725">
+    <title>Admin sign in — Store control centre</title>
     <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css')) ?>">
+    <style>
+        .login-body.admin-login-body{background:radial-gradient(ellipse at top,#e8dcd8 0%,#f2efeb 48%,#e9e7e2 100%)}
+        .admin-login-card{position:relative;overflow:hidden;border-top:4px solid #a75f68}
+        .admin-login-card:before{content:"";position:absolute;top:0;right:0;width:145px;height:145px;background:radial-gradient(circle,rgba(167,95,104,.10),transparent 70%);pointer-events:none}
+        .admin-login-card .login-brand{margin-bottom:30px}
+        .admin-login-label{display:inline-flex;align-items:center;gap:8px;margin:0 0 15px;padding:8px 11px;border:1px solid #eadcda;border-radius:999px;background:#faf4f2;color:#874750;font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+        .admin-login-label:before{content:"";width:6px;height:6px;border-radius:50%;background:#a75f68}
+        .admin-login-card .admin-eyebrow{margin-bottom:10px}
+        .admin-login-card h1{font-size:34px}
+        .admin-login-card .login-copy{line-height:1.7}
+        .admin-login-card .admin-button{min-height:48px;margin-top:8px}
+        .admin-login-divider{height:1px;margin:24px 0 17px;background:var(--line)}
+        .customer-login-link{display:block;text-align:center;color:var(--muted);font-size:10px;line-height:1.7}
+        .customer-login-link a{color:var(--accent-dark);font-weight:700}
+        .customer-login-link a:hover,.customer-login-link a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+        @media(max-width:480px){.admin-login-card{padding:32px 24px}}
+    </style>
 </head>
-<body class="login-body">
-    <form class="login-card" method="post" action="login.php">
+<body class="login-body admin-login-body">
+    <form class="login-card admin-login-card" method="post" action="login.php" aria-labelledby="admin-login-title">
         <a class="admin-brand login-brand" href="../index.php">STORE<span>ADMIN</span></a>
-        <p class="admin-eyebrow">SECURE ACCESS</p>
-        <h1>Welcome back.</h1>
-        <p class="login-copy">Sign in to manage your store.</p>
-        <?php if ($error !== ''): ?><div class="form-alert"><?= admin_e($error) ?></div><?php endif; ?>
+        <p class="admin-login-label">Store team access</p>
+        <p class="admin-eyebrow">SECURE ADMINISTRATOR SIGN IN</p>
+        <h1 id="admin-login-title">Control centre.</h1>
+        <p class="login-copy">Sign in with an authorised administrator or manager account to manage your store.</p>
+        <?php if ($error !== ''): ?><div class="form-alert" role="alert"><?= admin_e($error) ?></div><?php endif; ?>
         <input type="hidden" name="_csrf" value="<?= admin_e(Security::csrfToken()) ?>">
         <label>Email address<input type="email" name="email" autocomplete="username" required maxlength="190"></label>
         <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
         <button class="admin-button" type="submit">Sign in to dashboard</button>
+        <div class="admin-login-divider" aria-hidden="true"></div>
+        <p class="customer-login-link">Shopping with us? <a href="../login.php">Go to customer sign in</a></p>
         <a class="back-store" href="../index.php">← Back to store</a>
     </form>
-<script src="../assets/js/app.js" defer></script></body>
+<script src="../assets/js/app.js" defer></script>
+</body>
 </html>
