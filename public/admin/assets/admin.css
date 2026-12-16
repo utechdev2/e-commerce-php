@@ -102,3 +102,10 @@
 @media(max-width:650px){.admin-notification{align-items:flex-start;flex-direction:column}.admin-notification-actions{width:100%}}
 
 .admin-notification-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:#a75f68;color:#fff;font-size:9px;font-weight:700}
+
+.variant-edit-row{display:grid;grid-template-columns:1fr 1.5fr;gap:0 14px;padding:18px;margin:14px 0;border:1px solid var(--line);border-radius:var(--radius-md);background:#faf9f7}
+.variant-edit-row .two-fields{grid-column:1/-1}
+.variant-edit-row label{margin:8px 0}
+.variant-edit-row .variant-remove{justify-self:start;border:0;background:none;color:#9a555b;font-size:10px;font-weight:700;cursor:pointer}
+#add-variant{margin:8px 0 12px}
+@media(max-width:650px){.variant-edit-row{grid-template-columns:1fr}.variant-edit-row .two-fields{grid-column:auto}}
