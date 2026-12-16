@@ -54,12 +54,14 @@ function login_e(string $value): string
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(rtrim((string) ($config['app']['base_url'] ?? ''), '/'), ENT_QUOTES, 'UTF-8') ?>/favicon.svg?v=20261216-premium">
+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#eeefed">
     <title>Sign in — <?= login_e((string) $config['app']['name']) ?></title>
-    <link rel="stylesheet" href="<?= login_e($base) ?>/assets/css/app.css">
-    <link rel="stylesheet" href="<?= login_e($base) ?>/assets/css/shop.css">
+    <link rel="stylesheet" href="<?= login_e($base) ?>/assets/css/app.css?v=20261216-premium">
+    <link rel="stylesheet" href="<?= login_e($base) ?>/assets/css/shop.css?v=20261216-premium">
     <style>
         .auth-admin-link{display:inline-flex;align-items:center;gap:7px;margin-top:24px;padding-top:17px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;transition:color .2s ease}
         .auth-admin-link a{color:var(--accent-dark);font-weight:700}

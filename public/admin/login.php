@@ -46,11 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(rtrim((string) ($config['app']['base_url'] ?? ''), '/'), ENT_QUOTES, 'UTF-8') ?>/favicon.svg?v=20261216-premium">
+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#292725">
     <title>Admin sign in — Store control centre</title>
-    <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css')) ?>">
+    <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css?v=20261216-premium')) ?>">
     <style>
         .login-body.admin-login-body{background:radial-gradient(ellipse at top,#e8dcd8 0%,#f2efeb 48%,#e9e7e2 100%)}
         .admin-login-card{position:relative;overflow:hidden;border-top:4px solid #a75f68}
