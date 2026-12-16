@@ -36,7 +36,7 @@ final class OrderMailer
         $total = number_format((float)($order['grand_total'] ?? 0),2);
         $discount = (float)($order['discount_total'] ?? 0);
         $discountRow = $discount > 0 ? '<tr><td style="padding:9px 0;color:#386b50;font-size:12px">Promotional discount</td><td align="right" style="padding:9px 0;color:#386b50;font-size:12px">− GH₵ '.number_format($discount,2).'</td></tr>' : '';
-        $plainDiscount = $discount > 0 ? "Promotional discount: − GH₵ ".number_format($discount,2)."\\n" : '';
+        $plainDiscount = $discount > 0 ? "Promotional discount: − GH₵ ".number_format($discount,2)."\n" : '';
         $url = $trackingUrl ?: ($this->base !== '' ? $this->base.'/account.php' : '');
         $label = $trackingUrl ? 'TRACK MY ORDER' : 'VIEW MY ACCOUNT';
         $private = $trackingUrl ? '<p class="muted" style="margin-top:18px">Your tracking link is private. Please do not forward or share it with anyone.</p>' : '';
