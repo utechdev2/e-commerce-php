@@ -72,7 +72,7 @@ Import `database/migrations/20261220_promotional_codes.sql` before opening **Pro
 
 Import `database/migrations/20261221_order_status_history.sql` before changing order statuses. The Orders workspace supports search by order number, customer name, email or phone; filtering by status and placement dates; pagination; and CSV export of matching orders. Order exports include customer contact, financial totals, status and delivery references. Each subsequent status change is recorded with its previous/new status, the responsible administrator and an optional internal note. The activity trail appears on the order detail page. The initial order placement is shown from the order's own placed-at timestamp.
 
-## Notes
+## Store analytics\n\nOpen **Store analytics** from the admin sidebar to review order value and valid order counts, average order value, daily/weekly/monthly trends, best-selling products, category performance, order-status distribution and repeat-customer insights. Choose a preset period or a custom date range (up to two years). Cancelled and refunded orders are excluded from sales-value and customer/product performance metrics; the status breakdown still includes them. Values are grouped by the order currency where applicable. This page uses the existing orders, order items, products and categories tables and does not require a new migration.\n\n## Notes
 
 - Keep `config/config.php` private and never commit real credentials.
 - The admin routes require an authenticated admin or manager account.
