@@ -1,4 +1,9 @@
 Options -Indexes
+
+# Do not expose hidden files or repository metadata.
+<FilesMatch "^\\.">
+    Require all denied
+</FilesMatch>
 DirectoryIndex index.php
 
 <IfModule mod_headers.c>
