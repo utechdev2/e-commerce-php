@@ -29,10 +29,12 @@ function admin_header(string $title, array $user): void
     <!doctype html>
     <html lang="en">
     <head>
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(rtrim((string) ($config['app']['base_url'] ?? ''), '/'), ENT_QUOTES, 'UTF-8') ?>/favicon.svg?v=20261216-premium">
+
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?= admin_e($title) ?> — Store Admin</title>
-        <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css')) ?>">
+        <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css?v=20261216-premium')) ?>">
     </head>
     <body class="admin-body" data-notifications-endpoint="<?= admin_e(admin_url('notifications-feed.php')) ?>" data-notification-unread="<?= $unreadNotifications ?>" data-notification-last-id="<?= $latestNotificationId ?>">
     <aside class="admin-sidebar" id="admin-sidebar">

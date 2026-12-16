@@ -114,11 +114,13 @@ $filterActive = $search !== '' || $selectedChildId !== null || $inStockOnly || $
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(rtrim((string) ($config['app']['base_url'] ?? ''), '/'), ENT_QUOTES, 'UTF-8') ?>/favicon.svg?v=20261216-premium">
+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#eeefed">
     <title><?= e($category['name']) ?> — <?= e((string) ($config['app']['name'] ?? 'Online Store')) ?></title>
-    <link rel="stylesheet" href="<?= e($baseUrl) ?>/assets/css/app.css">
+    <link rel="stylesheet" href="<?= e($baseUrl) ?>/assets/css/app.css?v=20261216-premium">
 </head>
 <body>
 <header class="site-header">
