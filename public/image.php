@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 $services = require dirname(__DIR__) . '/app/bootstrap.php';
 $pdo = ($services['database'])();
-$config = $services['config'];
 
 $imageId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$imageId || $imageId < 1) {
@@ -28,7 +27,7 @@ if (!$image) {
 
 // Draft and archived product images are visible only to an authenticated admin.
 if ($image['status'] !== 'active') {
-    \\App\\Core\\Security::startSession();
+    \App\Core\Security::startSession();
     $admin = $_SESSION['admin_user'] ?? null;
     if (!is_array($admin) || !in_array($admin['role'] ?? '', ['admin', 'manager'], true)) {
         http_response_code(404);
@@ -45,7 +44,7 @@ if (!empty($image['image_data'])) {
 
     header('Content-Type: ' . $mime);
     header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: public, max-age=86400, stale-while-revalidate=604800');
+    header($image['status'] === 'active' ? 'Cache-Control: public, max-age=86400, stale-while-revalidate=604800' : 'Cache-Control: private, no-store');
     header('Content-Length: ' . strlen($image['image_data']));
     echo $image['image_data'];
     exit;
