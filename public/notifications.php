@@ -94,7 +94,7 @@ $base = rtrim((string) $config['app']['base_url'], '/');
 
     <section class="notification-summary" aria-label="Notification summary">
         <div><span>All updates</span><strong><?= $total ?></strong></div>
-        <div><span>Unread</span><strong data-live-unread><?= $unread ?></strong></div>
+        <div><span>Unread</span><strong data-live-unread data-live-unread-display="always"><?= $unread ?></strong></div>
         <div><span>Already read</span><strong><?= $read ?></strong></div>
     </section>
 
