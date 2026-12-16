@@ -44,6 +44,28 @@ $values = [
     'region' => '',
     'customer_note' => '',
 ];
+$savedAddresses = [];
+$defaultAddressId = 0;
+if ($customer) {
+    $addressQuery = $pdo->prepare(
+        "SELECT id, label, recipient_name, phone, address_line_1, address_line_2, city, region, is_default
+         FROM customer_addresses WHERE user_id = :user_id AND country_code = 'GH'
+         ORDER BY is_default DESC, created_at DESC"
+    );
+    $addressQuery->execute(['user_id' => (int) $customer['id']]);
+    $savedAddresses = $addressQuery->fetchAll(PDO::FETCH_ASSOC);
+    if ($savedAddresses) {
+        $defaultAddressId = (int) $savedAddresses[0]['id'];
+        $recipientParts = preg_split('/\\s+/', trim((string) $savedAddresses[0]['recipient_name']), 2) ?: [];
+        $values['first_name'] = $recipientParts[0] ?? $values['first_name'];
+        $values['last_name'] = $recipientParts[1] ?? '';
+        $values['phone'] = (string) $savedAddresses[0]['phone'];
+        $values['address_line_1'] = (string) $savedAddresses[0]['address_line_1'];
+        $values['address_line_2'] = (string) ($savedAddresses[0]['address_line_2'] ?? '');
+        $values['city'] = (string) $savedAddresses[0]['city'];
+        $values['region'] = (string) $savedAddresses[0]['region'];
+    }
+}
 $error = '';
 
 function checkout_e(string $value): string
@@ -308,6 +330,19 @@ $subtotal = number_format($subtotalCents / 100, 2);
             </section>
             <section class="checkout-panel">
                 <p class="eyebrow">02 / DELIVERY</p><h2>Where should we deliver?</h2>
+                <?php if ($savedAddresses): ?>
+                    <label class="checkout-saved-address-label">Use a saved address
+                        <select id="saved-address-choice">
+                            <option value="">Enter a different address</option>
+                            <?php foreach ($savedAddresses as $savedAddress): ?>
+                                <option value="<?= (int) $savedAddress['id'] ?>" data-address="<?= checkout_e(json_encode($savedAddress, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)) ?>" <?= (int) $savedAddress['id'] === $defaultAddressId ? 'selected' : '' ?>><?= checkout_e(($savedAddress['label'] ?: 'Saved address') . ' — ' . $savedAddress['address_line_1'] . ', ' . $savedAddress['city']) ?><?= !empty($savedAddress['is_default']) ? ' (Default)' : '' ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <p class="checkout-saved-address-hint">Choosing an address fills in the details below. You can edit them for this order without changing your saved address.</p>
+                <?php elseif ($customer): ?>
+                    <p class="checkout-saved-address-hint">You have no saved Ghana delivery addresses yet. <a href="profile.php#addresses">Add one to your address book</a>.</p>
+                <?php endif; ?>
                 <label>Address line 1<input name="address_line_1" autocomplete="address-line1" maxlength="190" value="<?= checkout_e($values['address_line_1']) ?>" placeholder="House number, street or area" required></label>
                 <label>Address line 2 <span class="auth-optional">OPTIONAL</span><input name="address_line_2" autocomplete="address-line2" maxlength="190" value="<?= checkout_e($values['address_line_2']) ?>" placeholder="Apartment, landmark or directions"></label>
                 <div class="checkout-fields-two">
@@ -338,5 +373,29 @@ $subtotal = number_format($subtotalCents / 100, 2);
     </div>
 </main>
 <footer><span><?= checkout_e((string) $config['app']['name']) ?></span><span>Beauty · Fashion · More to come</span></footer>
+<script>
+(() => {
+    const selector = document.getElementById('saved-address-choice');
+    if (!selector) return;
+    const fields = {phone:'phone', address_line_1:'address_line_1', address_line_2:'address_line_2', city:'city', region:'region'};
+    const setValue = (name, value) => {
+        const input = document.querySelector('[name="' + name + '"]');
+        if (input) input.value = value || '';
+    };
+    selector.addEventListener('change', () => {
+        const option = selector.selectedOptions[0];
+        if (!option || !option.dataset.address) {
+            ['address_line_1','address_line_2','city','region'].forEach(name => setValue(name, ''));
+            return;
+        }
+        let address;
+        try { address = JSON.parse(option.dataset.address); } catch (_) { return; }
+        const nameParts = String(address.recipient_name || '').trim().split(/\\s+/, 2);
+        setValue('first_name', nameParts[0] || '');
+        setValue('last_name', nameParts[1] || '');
+        Object.entries(fields).forEach(([key, name]) => setValue(name, address[key]));
+    });
+})();
+</script>
 <script src="assets/js/app.js" defer></script></body>
 </html>
