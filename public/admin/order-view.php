@@ -230,7 +230,7 @@ if (!$order) {
     exit('Order not found.');
 }
 
-$itemQuery = $pdo->prepare('SELECT product_name, sku, unit_price, quantity, line_total FROM order_items WHERE order_id = :order_id ORDER BY id');
+$itemQuery = $pdo->prepare('SELECT product_name, sku, selected_options, unit_price, quantity, line_total FROM order_items WHERE order_id = :order_id ORDER BY id');
 $itemQuery->execute(['order_id' => $order['id']]);
 $items = $itemQuery->fetchAll();
 
@@ -365,7 +365,7 @@ admin_header('Order ' . $order['order_number'], $user);
         <div class="table-wrap">
             <table><thead><tr><th>Product</th><th>SKU</th><th>Unit price</th><th>Quantity</th><th>Line total</th></tr></thead><tbody>
             <?php foreach ($items as $item): ?><tr>
-                <td><?= admin_e($item['product_name']) ?></td>
+                <td><?= admin_e($item['product_name']) ?><?php $selectedOptions = json_decode((string) ($item['selected_options'] ?? ''), true) ?: []; if ($selectedOptions): ?><small class="table-subtext"><?= admin_e(implode(' · ', array_map(fn($key, $value) => $key . ': ' . $value, array_keys($selectedOptions), array_values($selectedOptions)))) ?></small><?php endif; ?></td>
                 <td><?= admin_e($item['sku']) ?></td>
                 <td>GH₵ <?= number_format((float) $item['unit_price'], 2) ?></td>
                 <td><?= (int) $item['quantity'] ?></td>
