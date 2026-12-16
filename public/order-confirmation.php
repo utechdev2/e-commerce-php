@@ -17,7 +17,7 @@ if ($orderNumber === '' || !preg_match('/^ORD-[0-9]{6}-[A-F0-9]{8}$/', $orderNum
 
 $statement = $pdo->prepare(
     'SELECT order_number, user_id, customer_name, customer_email, customer_phone,
-            shipping_address, subtotal, shipping_total, grand_total, currency, status, placed_at
+            shipping_address, subtotal, discount_total, shipping_total, grand_total, currency, status, placed_at
      FROM orders WHERE order_number = :order_number LIMIT 1'
 );
 $statement->execute(['order_number' => $orderNumber]);
@@ -75,6 +75,7 @@ function confirmation_e(string $value): string
                 <div class="confirmation-item"><span><?= confirmation_e($item['product_name']) ?> <small>× <?= (int) $item['quantity'] ?></small></span><strong>GH₵ <?= number_format((float) $item['line_total'], 2) ?></strong></div>
             <?php endforeach; ?>
             <div class="summary-line"><span>Subtotal</span><strong>GH₵ <?= number_format((float) $order['subtotal'], 2) ?></strong></div>
+            <?php if ((float) $order['discount_total'] > 0): ?><div class="summary-line coupon-discount-line"><span>Promotional discount</span><strong>− GH₵ <?= number_format((float) $order['discount_total'], 2) ?></strong></div><?php endif; ?>
             <div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div>
             <div class="summary-total"><span>Order total</span><strong>GH₵ <?= number_format((float) $order['grand_total'], 2) ?></strong></div>
             <p class="confirmation-payment">Payment: Cash on delivery · Pending</p>
