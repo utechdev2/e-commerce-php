@@ -171,3 +171,11 @@
  .admin-notifications-page .admin-notification-controls{align-items:stretch;flex-direction:column}
  .admin-notifications-page .admin-notification-controls .notification-tabs{justify-content:space-between}
 }
+
+
+/* Live notification toast in the admin workspace */
+.admin-body .live-notification-region{position:fixed;z-index:1500;top:18px;right:18px;display:grid;gap:10px;width:min(360px,calc(100vw - 36px));pointer-events:none}
+.admin-body .live-notification-toast{position:relative;display:grid;gap:7px;padding:17px 42px 16px 18px;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:#292725;color:#fff;box-shadow:0 15px 45px rgba(0,0,0,.22);animation:adminLiveToastIn .25s ease both;pointer-events:auto}
+.admin-body .live-notification-toast-label{color:#e5b6b3;font-size:8px;font-weight:700;letter-spacing:.14em}.admin-body .live-notification-toast>strong{font:500 17px Georgia,serif}.admin-body .live-notification-toast>p{margin:0;color:rgba(255,255,255,.72);font-size:10px;line-height:1.6}.admin-body .live-notification-toast>a{margin-top:3px;color:#f0c4c1;font-size:9px;font-weight:700}.admin-body .live-notification-toast>button{position:absolute;top:9px;right:12px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}@keyframes adminLiveToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.admin-body .live-notification-region{top:10px;right:10px;width:calc(100vw - 20px)}}
+@media(prefers-reduced-motion:reduce){.admin-body .live-notification-toast{animation:none}}
