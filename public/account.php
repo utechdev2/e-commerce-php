@@ -69,6 +69,9 @@ $countQuery = $pdo->prepare(
 );
 $countQuery->execute(['id' => $customer['id']]);
 $unreadNotifications = (int) $countQuery->fetchColumn();
+$wishlistCountQuery = $pdo->prepare('SELECT COUNT(*) FROM customer_wishlists WHERE user_id = :user_id');
+$wishlistCountQuery->execute(['user_id' => (int) $customer['id']]);
+$wishlistCount = (int) $wishlistCountQuery->fetchColumn();
 $latestNotificationId = (int) $pdo->query("SELECT COALESCE(MAX(id),0) FROM in_app_notifications WHERE audience='customer' AND user_id=" . (int) $customer['id'])->fetchColumn();
 
 function account_e(string $value): string
@@ -213,6 +216,15 @@ $memberSince = date('F Y', strtotime((string) $customer['created_at']));
                 <p class="account-profile-note">These details are used to help identify your orders and keep you updated.</p>
                 <a class="account-profile-edit" href="profile.php">Manage profile &amp; delivery addresses <span>↗</span></a>
             </section>
+
+            <a class="account-notification-card" href="wishlist.php">
+                <span class="account-notification-symbol">♡</span>
+                <span class="account-notification-copy">
+                    <strong>Your wishlist</strong>
+                    <small><?= number_format($wishlistCount) ?> saved item<?= $wishlistCount === 1 ? '' : 's' ?></small>
+                </span>
+                <span class="account-notification-arrow">↗</span>
+            </a>
 
             <a class="account-notification-card" href="notifications.php">
                 <span class="account-notification-symbol">✳</span>
