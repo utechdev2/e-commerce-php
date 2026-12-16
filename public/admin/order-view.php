@@ -253,7 +253,7 @@ $paymentQuery->execute(['order_id' => $order['id']]);
 $payments = $paymentQuery->fetchAll();
 $address = json_decode((string) $order['shipping_address'], true) ?: [];
 $nextStatuses = $allowedTransitions[(string) $order['status']] ?? [];
-$historyQuery = $pdo->prepare('SELECT h.previous_status,h.new_status,h.note,h.created_at,u.first_name,u.last_name FROM order_status_history h LEFT JOIN users u ON u.id=h.changed_by WHERE h.order_id=:order_id ORDER BY h.created_at DESC,h.id DESC');
+$historyQuery = $pdo->prepare('SELECT h.previous_status,h.new_status,h.note,h.created_at,u.first_name,u.last_name FROM order_status_history h LEFT JOIN users u ON u.id=h.changed_by WHERE h.order_id=:order_id ORDER BY h.created_at ASC,h.id ASC');
 $historyQuery->execute(['order_id'=>$order['id']]);
 $statusHistory = $historyQuery->fetchAll();
 
