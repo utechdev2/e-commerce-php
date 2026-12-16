@@ -21,6 +21,7 @@ A multi-category online store built with PHP, MariaDB and Apache through XAMPP. 
 - Initial responsive storefront: `public/index.php`
 - Admin inventory adjustments and stock movement audit: `public/admin/inventory.php`
 - Live stock alerts for low and out-of-stock products and variants: `public/admin/stock-alerts.php`
+- Supplier directory and purchase-order workflow with partial goods receiving and stock audit: `public/admin/suppliers.php`, `public/admin/purchase-orders.php`
 - Inventory movement migration: `database/migrations/20261216_product_inventory_movements.sql`
 - In-app notification migration: `database/migrations/20261217_in_app_notifications.sql`
 - In-app notifications: customer and admin notification centres with unread counts, mark-as-read controls and 12-second background live updates
@@ -91,5 +92,6 @@ After pulling, import these migrations into the existing `ecommerce_php` databas
 - `database/migrations/20261219_product_reviews.sql` — verified customer reviews.
 - `database/migrations/20261220_promotional_codes.sql` — promotion settings and redemption records.
 - `database/migrations/20261221_order_status_history.sql` — order status audit trail.
+- `database/migrations/20261222_supplier_purchase_orders.sql` — suppliers, purchase orders and receiving history.
 
-See `docs/ADMIN-SETUP.md` for variant management, notification usage, wishlists and review moderation.
+See `docs/ADMIN-SETUP.md` for variant management, notification usage, wishlists, review moderation and supplier purchasing.
