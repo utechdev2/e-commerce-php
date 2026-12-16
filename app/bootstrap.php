@@ -24,14 +24,117 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
+$readEnv = static function (string $key): ?string {
+    $value = getenv($key);
+    return $value === false || $value === '' ? null : $value;
+};
+
 $configPath = APP_ROOT . '/config/config.php';
-if (!is_file($configPath)) {
-    throw new RuntimeException(
-        'Application configuration is missing. Copy config/config.example.php to config/config.php.'
-    );
+if (is_file($configPath)) {
+    $config = require $configPath;
+} else {
+    // Production hosts provide secrets through environment variables.
+    // Keep the example file as safe defaults; never generate a real config.php.
+    $examplePath = APP_ROOT . '/config/config.example.php';
+    if (!is_file($examplePath)) {
+        throw new RuntimeException('Application configuration and example configuration are both missing.');
+    }
+    $config = require $examplePath;
 }
 
-$config = require $configPath;
+$config['app'] = $config['app'] ?? [];
+$config['mail'] = $config['mail'] ?? [];
+$config['database'] = $config['database'] ?? [];
+
+// Environment variables override local config, allowing one codebase to run
+// safely on XAMPP and on managed hosting such as EthioDeploy.
+$appEnvironment = $readEnv('APP_ENV');
+if ($appEnvironment !== null) {
+    $config['app']['env'] = $appEnvironment;
+}
+$appName = $readEnv('APP_NAME');
+if ($appName !== null) {
+    $config['app']['name'] = $appName;
+}
+$appUrl = $readEnv('APP_URL');
+if ($appUrl !== null) {
+    $config['app']['base_url'] = rtrim($appUrl, '/');
+}
+$appTimezone = $readEnv('APP_TIMEZONE');
+if ($appTimezone !== null) {
+    $config['app']['timezone'] = $appTimezone;
+}
+$appDebug = $readEnv('APP_DEBUG');
+if ($appDebug !== null) {
+    $config['app']['debug'] = filter_var($appDebug, FILTER_VALIDATE_BOOLEAN);
+}
+
+// EthioDeploy injects its managed MySQL connection as DATABASE_URL.
+$databaseUrl = $readEnv('DATABASE_URL');
+if ($databaseUrl !== null) {
+    $databaseParts = parse_url($databaseUrl);
+    if (
+        $databaseParts === false
+        || ($databaseParts['scheme'] ?? '') !== 'mysql'
+        || empty($databaseParts['host'])
+        || empty($databaseParts['user'])
+        || !isset($databaseParts['path'])
+        || trim($databaseParts['path'], '/') === ''
+    ) {
+        throw new RuntimeException('DATABASE_URL is not a valid MySQL connection URL.');
+    }
+
+    $databaseQuery = [];
+    if (!empty($databaseParts['query'])) {
+        parse_str($databaseParts['query'], $databaseQuery);
+    }
+
+    $config['database'] = [
+        'host' => $databaseParts['host'],
+        'port' => (int) ($databaseParts['port'] ?? 3306),
+        'name' => rawurldecode(trim($databaseParts['path'], '/')),
+        'username' => rawurldecode($databaseParts['user']),
+        'password' => rawurldecode($databaseParts['pass'] ?? ''),
+        'charset' => $databaseQuery['charset'] ?? 'utf8mb4',
+    ];
+} else {
+    // Optional split DB_* variables are useful on other PHP hosts.
+    foreach ([
+        'DB_HOST' => 'host',
+        'DB_PORT' => 'port',
+        'DB_NAME' => 'name',
+        'DB_USERNAME' => 'username',
+        'DB_PASSWORD' => 'password',
+        'DB_CHARSET' => 'charset',
+    ] as $environmentKey => $configKey) {
+        $value = $readEnv($environmentKey);
+        if ($value !== null) {
+            $config['database'][$configKey] = $configKey === 'port' ? (int) $value : $value;
+        }
+    }
+}
+
+// Optional SMTP environment variables keep production mail credentials out of Git.
+foreach ([
+    'MAIL_HOST' => 'host',
+    'MAIL_PORT' => 'port',
+    'MAIL_ENCRYPTION' => 'encryption',
+    'MAIL_USERNAME' => 'username',
+    'MAIL_PASSWORD' => 'password',
+    'MAIL_FROM_EMAIL' => 'from_email',
+    'MAIL_FROM_NAME' => 'from_name',
+    'MAIL_REPLY_TO' => 'reply_to',
+] as $environmentKey => $configKey) {
+    $value = $readEnv($environmentKey);
+    if ($value !== null) {
+        $config['mail'][$configKey] = $configKey === 'port' ? (int) $value : $value;
+    }
+}
+$mailEnabled = $readEnv('MAIL_ENABLED');
+if ($mailEnabled !== null) {
+    $config['mail']['enabled'] = filter_var($mailEnabled, FILTER_VALIDATE_BOOLEAN);
+}
+
 date_default_timezone_set($config['app']['timezone'] ?? 'Africa/Accra');
 
 if (($config['app']['env'] ?? 'production') === 'development' && ($config['app']['debug'] ?? false)) {
