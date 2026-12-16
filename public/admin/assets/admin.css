@@ -181,3 +181,26 @@
 @media(prefers-reduced-motion:reduce){.admin-body .live-notification-toast{animation:none}}
 
 .admin-notification-badge[hidden]{display:none!important}
+
+
+/* Product review moderation */
+.review-admin-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.review-admin-summary a{display:grid;gap:5px;padding:17px;background:var(--admin-panel,#fff);border:1px solid var(--admin-border,#e5e5e5);border-radius:12px;text-decoration:none;color:inherit}
+.review-admin-summary a.is-active{border-color:var(--admin-accent,#98706f);box-shadow:0 0 0 1px var(--admin-accent,#98706f) inset}
+.review-admin-summary strong{font:600 25px Georgia,serif}
+.review-admin-summary span{font-size:11px;color:var(--admin-muted,#777)}
+.review-admin-list{margin-top:18px}
+.review-admin-card{padding:22px 0;border-top:1px solid var(--admin-border,#e5e5e5)}
+.review-admin-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--admin-muted,#777);font-size:10px}
+.review-admin-card h3{margin:13px 0 5px;font:500 22px Georgia,serif}
+.review-admin-stars{color:#b17a43;letter-spacing:.1em}
+.review-admin-card>p{font-size:12px;line-height:1.8}
+.review-admin-details{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0;color:var(--admin-muted,#777);font-size:10px}
+.review-admin-details strong{color:var(--admin-text,#333)}
+.review-admin-actions{display:flex;gap:9px;margin-top:15px}
+.review-admin-actions form{margin:0}
+.review-admin-actions .admin-button-secondary{background:transparent;color:var(--admin-text,#333);border:1px solid var(--admin-border,#ddd)}
+.status-pill.status-pending{background:#fff2d8;color:#8b641d}
+.status-pill.status-approved{background:#e5f2e8;color:#356345}
+.status-pill.status-rejected{background:#f8e7e6;color:#8a403a}
+@media(max-width:700px){.review-admin-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.review-admin-card{padding:18px 0}.review-admin-meta{align-items:flex-start;flex-direction:column}.review-admin-actions{flex-wrap:wrap}}
