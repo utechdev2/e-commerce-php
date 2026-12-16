@@ -319,7 +319,7 @@ $subtotal = number_format($subtotalCents / 100, 2);
         <aside class="checkout-summary">
             <p class="eyebrow">YOUR ORDER</p><h2>In your bag</h2>
             <?php foreach ($items as $item): ?>
-                <div class="checkout-summary-item"><span class="checkout-quantity"><?= (int) $item['quantity'] ?></span><span><?= checkout_e($item['name']) ?></span><strong>GH₵ <?= number_format($item['line_cents'] / 100, 2) ?></strong></div>
+                <div class="checkout-summary-item"><span class="checkout-quantity"><?= (int) $item['quantity'] ?></span><span><?= checkout_e($item['name']) ?><?php if (!empty($item['variant_label'])): ?><small class="checkout-variant-label"><?= checkout_e($item['variant_label']) ?></small><?php endif; ?></span><strong>GH₵ <?= number_format($item['line_cents'] / 100, 2) ?></strong></div>
             <?php endforeach; ?>
             <div class="summary-line"><span>Subtotal</span><strong>GH₵ <?= checkout_e($subtotal) ?></strong></div>
             <div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div>
