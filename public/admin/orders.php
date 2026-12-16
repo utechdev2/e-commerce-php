@@ -11,7 +11,7 @@ $dateFrom=trim((string)($_GET['from']??''));
 $dateTo=trim((string)($_GET['to']??''));
 if(!in_array($status,$statuses,true))$status='';
 if(strlen($search)>100)$search=substr($search,0,100);
-$validDate=static fn(string $date):bool=>(bool)preg_match('/^\d{4}-\d{2}-\d{2}$/',$date)&&DateTimeImmutable::createFromFormat('!Y-m-d',$date)!==false;
+$validDate=static function(string $date):bool { if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date))return false; $parsed=DateTimeImmutable::createFromFormat('!Y-m-d',$date); $errors=DateTimeImmutable::getLastErrors(); return $parsed!==false && ($errors===false || ($errors['warning_count']===0 && $errors['error_count']===0)) && $parsed->format('Y-m-d')===$date; };
 if($dateFrom!==''&&!$validDate($dateFrom))$dateFrom='';
 if($dateTo!==''&&!$validDate($dateTo))$dateTo='';
 $where=[];$params=[];
