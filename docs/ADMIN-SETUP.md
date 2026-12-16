@@ -52,7 +52,7 @@ Before using Inventory for the first time, import `database/migrations/20261216_
 
 ## In-app notifications
 
-Before opening the notification centre, import `database/migrations/20261217_in_app_notifications.sql` into the existing `ecommerce_php` database using phpMyAdmin. The admin sidebar then displays an unread count and **Notifications** lists new orders and customer order-status activity. Customers with accounts can open `notifications.php` to review order updates and mark them as read. Guest shoppers continue to receive email updates and can use their private order-tracking link.
+Before opening the notification centre, import `database/migrations/20261217_in_app_notifications.sql` into the existing `ecommerce_php` database using phpMyAdmin. The admin sidebar then displays an unread count and **Notifications** lists new orders and customer order-status activity. Customers with accounts can open `notifications.php` to review order updates and mark them as read. Signed-in customer and admin pages poll for new notifications every 12 seconds and show an in-page alert without requiring a manual refresh. The customer profile page (`profile.php`) allows customers to update their name and phone number and manage saved delivery addresses. Guest shoppers continue to receive email updates and can use their private order-tracking link.
 
 ## Notes
 
