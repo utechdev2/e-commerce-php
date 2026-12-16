@@ -268,3 +268,13 @@
 .stock-alert-pill.is-low{background:#fff2d8;color:#8b641d}
 .stock-alert-footnote{margin:12px 2px;color:var(--muted);font-size:10px;line-height:1.7}
 @media(max-width:700px){.stock-alert-intro{align-items:stretch;flex-direction:column}.stock-threshold-form{justify-content:flex-start}}
+
+
+/* Supplier and purchase-order workspace */
+.po-line{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(160px,1fr) minmax(220px,1fr) auto;gap:12px;align-items:end;padding:15px 0;border-bottom:1px solid var(--line)}
+.po-line label{display:grid;gap:6px;color:var(--muted);font-size:10px}
+.po-line input,.po-line select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink)}
+.po-line .two-fields{gap:9px}
+.po-line .variant-remove{margin-bottom:2px}
+@media(max-width:850px){.po-line{grid-template-columns:repeat(2,minmax(0,1fr))}.po-line>.two-fields{grid-column:1/-1}.po-line>.variant-remove{justify-self:start}}
+@media(max-width:520px){.po-line{grid-template-columns:1fr}.po-line>.two-fields{grid-column:auto}}
