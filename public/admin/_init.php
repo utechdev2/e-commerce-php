@@ -24,6 +24,7 @@ function admin_header(string $title, array $user): void
 {
     global $config, $pdo;
     $unreadNotifications = (int) $pdo->query("SELECT COUNT(*) FROM in_app_notifications WHERE audience='admin' AND read_at IS NULL")->fetchColumn();
+    $latestNotificationId = (int) $pdo->query("SELECT COALESCE(MAX(id),0) FROM in_app_notifications WHERE audience='admin'")->fetchColumn();
     ?>
     <!doctype html>
     <html lang="en">
@@ -33,7 +34,7 @@ function admin_header(string $title, array $user): void
         <title><?= admin_e($title) ?> — Store Admin</title>
         <link rel="stylesheet" href="<?= admin_e(admin_url('assets/admin.css')) ?>">
     </head>
-    <body class="admin-body">
+    <body class="admin-body" data-notifications-endpoint="<?= admin_e(admin_url('notifications-feed.php')) ?>" data-notification-unread="<?= $unreadNotifications ?>" data-notification-last-id="<?= $latestNotificationId ?>">
     <aside class="admin-sidebar" id="admin-sidebar">
         <a class="admin-brand" href="<?= admin_e(admin_url('index.php')) ?>">STORE<span>ADMIN</span></a>
         <p class="sidebar-label">WORKSPACE</p>
@@ -42,7 +43,7 @@ function admin_header(string $title, array $user): void
         <a href="<?= admin_e(admin_url('inventory.php')) ?>">Inventory</a>
         <a href="<?= admin_e(admin_url('categories.php')) ?>">Categories</a>
         <a href="<?= admin_e(admin_url('orders.php')) ?>">Orders</a>
-        <a href="<?= admin_e(admin_url('notifications.php')) ?>">Notifications<?php if ($unreadNotifications > 0): ?> <span class="admin-notification-badge"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?></a>
+        <a href="<?= admin_e(admin_url('notifications.php')) ?>">Notifications<?php if ($unreadNotifications > 0): ?> <span class="admin-notification-badge" data-live-unread><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?></a>
         <a href="<?= admin_e(admin_url('email-history.php')) ?>">Email history</a>
         <div class="sidebar-bottom">
             <span><?= admin_e(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?></span>
