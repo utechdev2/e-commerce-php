@@ -12,7 +12,7 @@ $q=$pdo->prepare('SELECT image_path,alt_text FROM product_images WHERE product_i
 $q=$pdo->prepare("SELECT p.name,p.slug,p.price,i.image_path,i.alt_text FROM products p LEFT JOIN product_images i ON i.product_id=p.id AND i.is_primary=1 WHERE p.category_id=:cat AND p.id<>:id AND p.status='active' ORDER BY p.is_featured DESC,p.published_at DESC LIMIT 4");$q->execute(['cat'=>$p['category_id'],'id'=>$p['id']]);$related=$q->fetchAll();
 $variantQuery=$pdo->prepare('SELECT id,sku,option_values,price_adjustment,stock_quantity FROM product_variants WHERE product_id=:id AND is_active=1 ORDER BY id');
 $variantQuery->execute(['id'=>$p['id']]);$variants=$variantQuery->fetchAll();
-$available=$variants ? count(array_filter($variants,fn($v)=>(int)$v['stock_quantity']>0))>0 : ((int)$p['track_inventory']!==1||(int)$p['stock_quantity']>0);
+$available=$variants ? ((int)$p['track_inventory']!==1 || count(array_filter($variants,fn($v)=>(int)$v['stock_quantity']>0))>0) : ((int)$p['track_inventory']!==1||(int)$p['stock_quantity']>0);
 $max=(int)$p['track_inventory']===1?max(1,(int)$p['stock_quantity']):99;
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eeefed"><title><?=pe($p['name'])?> — <?=pe($config['app']['name'])?></title><link rel="stylesheet" href="<?=pe($base)?>/assets/css/app.css"><link rel="stylesheet" href="<?=pe($base)?>/assets/css/shop.css"></head><body>
