@@ -735,7 +735,7 @@ html{scroll-padding-top:100px}body{background:var(--surface);color:var(--ink)}::
 /* One full-hero product spotlight: random image rotation, never a row of cards. */
 .home-hero-has-spotlight .hero-backdrop{display:none}
 .home-hero .hero-inner{z-index:4}
-.hero-product-showcase{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.hero-product-showcase{position:absolute;inset:0;z-index:2;width:auto;height:auto;display:block;transform:none;overflow:hidden;pointer-events:none}
 .hero-product-slide{position:absolute;inset:0;display:block;opacity:0;visibility:hidden;pointer-events:none;color:inherit;text-decoration:none;transition:opacity 1s ease,visibility 1s ease}
 .hero-product-slide.is-active{opacity:1;visibility:visible;pointer-events:auto}
 .hero-product-slide::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(12,30,27,.94) 0%,rgba(12,30,27,.78) 34%,rgba(12,30,27,.16) 75%,rgba(12,30,27,.12) 100%)}
