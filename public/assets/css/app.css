@@ -730,3 +730,42 @@ html{scroll-padding-top:100px}body{background:var(--surface);color:var(--ink)}::
   .hero-product-name{font-size:7px}
   .hero-product-price{font-size:6px}
 }
+
+
+/* One full-hero product spotlight: random image rotation, never a row of cards. */
+.home-hero-has-spotlight .hero-backdrop{display:none}
+.home-hero .hero-inner{z-index:4}
+.hero-product-showcase{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.hero-product-slide{position:absolute;inset:0;display:block;opacity:0;visibility:hidden;pointer-events:none;color:inherit;text-decoration:none;transition:opacity 1s ease,visibility 1s ease}
+.hero-product-slide.is-active{opacity:1;visibility:visible;pointer-events:auto}
+.hero-product-slide::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(12,30,27,.94) 0%,rgba(12,30,27,.78) 34%,rgba(12,30,27,.16) 75%,rgba(12,30,27,.12) 100%)}
+.hero-product-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;transform:scale(1.025);transition:transform 6s ease}
+.hero-product-slide.is-active img{transform:scale(1)}
+.hero-product-caption{position:absolute;z-index:2;right:6%;bottom:12%;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:34%;text-align:right;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.38)}
+.hero-product-eyebrow{font-size:8px;font-weight:700;letter-spacing:.2em;opacity:.8}
+.hero-product-name{font:500 clamp(18px,2.1vw,30px)/1.05 var(--serif);white-space:normal}
+.hero-product-price{font-size:12px;font-weight:700;letter-spacing:.08em}
+.hero-product-cta{margin-top:5px;font-size:8px;font-weight:800;letter-spacing:.18em}
+.hero-spotlight-progress{position:absolute;z-index:5;right:6%;bottom:8%;width:100px;height:2px;background:rgba(255,255,255,.35);overflow:hidden}
+.hero-spotlight-progress span{display:block;width:0;height:100%;background:#fff}
+.hero-spotlight-progress span.is-running{animation:heroSpotlightProgress 6s linear infinite}
+@keyframes heroSpotlightProgress{from{width:0}to{width:100%}}
+@media(max-width:700px){
+ .hero-product-slide::before{background:linear-gradient(180deg,rgba(10,29,26,.34) 0%,rgba(10,29,26,.22) 34%,rgba(10,29,26,.72) 72%,rgba(10,29,26,.94) 100%)}
+ .hero-product-slide img{object-position:center center}
+ .hero-product-caption{left:22px;right:22px;bottom:62px;max-width:100%;align-items:flex-start;text-align:left;gap:4px}
+ .hero-product-eyebrow{font-size:7px}
+ .hero-product-name{font-size:22px;max-width:85%}
+ .hero-product-price{font-size:10px}
+ .hero-product-cta{font-size:7px;margin-top:2px}
+ .hero-spotlight-progress{left:22px;right:auto;bottom:43px;width:72px}
+}
+@media(max-width:380px){
+ .hero-product-caption{left:18px;right:18px;bottom:58px}
+ .hero-product-name{font-size:20px}
+ .hero-spotlight-progress{left:18px;bottom:40px}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-product-slide,.hero-product-slide img{transition:none}
+ .hero-spotlight-progress span.is-running{animation:none;width:100%}
+}
