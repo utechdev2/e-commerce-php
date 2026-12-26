@@ -769,3 +769,46 @@ html{scroll-padding-top:100px}body{background:var(--surface);color:var(--ink)}::
  .hero-product-slide,.hero-product-slide img{transition:none}
  .hero-spotlight-progress span.is-running{animation:none;width:100%}
 }
+
+
+/* Keep the billboard hero balanced on tablets and wide desktop screens. */
+@media(min-width:701px){
+  .home-page .home-hero{
+    box-sizing:border-box;
+    height:clamp(500px,62svh,680px);
+    min-height:500px;
+    padding-top:clamp(56px,7vh,92px);
+    padding-bottom:clamp(58px,7vh,88px);
+    margin-top:12px;
+  }
+  .home-page .home-hero .hero-inner{
+    max-width:min(43%,560px);
+  }
+  .home-page .home-hero h1{
+    font-size:clamp(54px,6.1vw,88px);
+    margin-top:clamp(18px,2.5vh,28px);
+    margin-bottom:clamp(15px,2.2vh,24px);
+  }
+  .home-page .home-hero .hero-description{
+    max-width:390px;
+    font-size:clamp(12px,1.05vw,14px);
+    line-height:1.7;
+  }
+  .home-page .home-hero .hero-actions{
+    margin-top:clamp(18px,2.8vh,30px);
+  }
+  .hero-product-caption{bottom:11%;max-width:36%}
+}
+@media(min-width:701px) and (max-width:1024px){
+  .home-page .home-hero{
+    height:clamp(480px,60svh,570px);
+    min-height:480px;
+    margin-inline:12px;
+    border-radius:25px;
+    padding-inline:6%;
+  }
+  .home-page .home-hero .hero-inner{max-width:48%}
+  .home-page .home-hero h1{font-size:clamp(52px,7vw,72px)}
+  .hero-product-slide img{object-position:62% center}
+  .hero-product-caption{right:4%;max-width:38%}
+}
