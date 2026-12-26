@@ -67,7 +67,7 @@ $departments = $departmentsQuery->fetchAll();
     <title><?= homeEscape($appName) ?> — Find your everyday favourite</title>
     <meta name="description" content="Discover beauty, fashion, bags, accessories and home essentials at <?= homeEscape($appName) ?>. Find your next everyday favourite.">
     <link rel="icon" type="image/svg+xml" href="<?= homeEscape($baseUrl) ?>/favicon.svg?v=20261216">
-    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css?v=20261226-product-billboard">
+    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css?v=20261226-random-spotlight">
 </head>
 <body class="home-page">
     <header class="site-header">
@@ -90,7 +90,7 @@ $departments = $departmentsQuery->fetchAll();
     </header>
 
     <main>
-        <section class="home-hero">
+        <section class="home-hero<?= $heroProducts ? ' home-hero-has-spotlight' : '' ?>">
             <div class="hero-backdrop" aria-hidden="true"></div>
             <div class="hero-inner">
                 <p class="eyebrow hero-kicker"><span></span> THE EVERYDAY EDIT</p>
@@ -102,19 +102,21 @@ $departments = $departmentsQuery->fetchAll();
                 </div>
             </div>
             <?php if ($heroProducts): ?>
-                <div class="hero-product-showcase" aria-label="Featured products">
+                <div class="hero-product-showcase" aria-label="Featured product spotlight">
                     <?php foreach ($heroProducts as $heroIndex => $heroProduct): ?>
-                        <a class="hero-product-card hero-product-card-<?= (int) $heroIndex + 1 ?>" href="product.php?slug=<?= homeEscape($heroProduct['slug']) ?>">
-                            <span class="hero-product-image">
-                                <img src="<?= homeEscape($baseUrl . '/' . ltrim($heroProduct['image_path'], '/')) ?>" alt="<?= homeEscape((string) ($heroProduct['image_alt'] ?: $heroProduct['name'])) ?>" loading="lazy">
-                            </span>
-                            <span class="hero-product-info">
+                        <a class="hero-product-slide" href="product.php?slug=<?= homeEscape($heroProduct['slug']) ?>" data-hero-slide="<?= (int) $heroIndex ?>" aria-hidden="true" tabindex="-1">
+                            <img src="<?= homeEscape($baseUrl . '/' . ltrim($heroProduct['image_path'], '/')) ?>" alt="<?= homeEscape((string) ($heroProduct['image_alt'] ?: $heroProduct['name'])) ?>" loading="<?= $heroIndex === 0 ? 'eager' : 'lazy' ?>">
+                            <span class="hero-product-caption">
+                                <span class="hero-product-eyebrow">NOW IN THE EVERYDAY EDIT</span>
                                 <span class="hero-product-name"><?= homeEscape($heroProduct['name']) ?></span>
                                 <span class="hero-product-price">GH₵ <?= number_format((float) $heroProduct['price'], 2) ?></span>
+                                <span class="hero-product-cta">DISCOVER ↗</span>
                             </span>
                         </a>
                     <?php endforeach; ?>
-                    <span class="hero-showcase-label">THE EDIT · SHOP THE LOOK</span>
+                    <?php if (count($heroProducts) > 1): ?>
+                        <span class="hero-spotlight-progress" aria-hidden="true"><span></span></span>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
             <div class="hero-caption"><span>01 — 02</span><span>BEAUTY, STYLE & THE LITTLE THINGS</span></div>
@@ -203,5 +205,29 @@ $departments = $departmentsQuery->fetchAll();
     </footer>
 
     
-<script src="assets/js/app.js" defer></script></body>
+<script src="assets/js/app.js" defer></script>
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('[data-hero-slide]'));
+  if (!slides.length) return;
+  const progress = document.querySelector('.hero-spotlight-progress span');
+  let active = -1;
+  const showRandom = () => {
+    let next = Math.floor(Math.random() * slides.length);
+    if (slides.length > 1 && next === active) next = (next + 1 + Math.floor(Math.random() * (slides.length - 1))) % slides.length;
+    slides.forEach((slide, index) => {
+      const selected = index === next;
+      slide.classList.toggle('is-active', selected);
+      slide.setAttribute('aria-hidden', selected ? 'false' : 'true');
+      if (selected) slide.removeAttribute('tabindex'); else slide.setAttribute('tabindex', '-1');
+    });
+    active = next;
+    if (progress) { progress.classList.remove('is-running'); void progress.offsetWidth; progress.classList.add('is-running'); }
+  };
+  showRandom();
+  window.setInterval(showRandom, 6000);
+})();
+</script>
+
+</body>
 </html>
