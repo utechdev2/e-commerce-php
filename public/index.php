@@ -104,8 +104,8 @@ $departments = $departmentsQuery->fetchAll();
             <?php if ($heroProducts): ?>
                 <div class="hero-product-showcase" aria-label="Featured product spotlight">
                     <?php foreach ($heroProducts as $heroIndex => $heroProduct): ?>
-                        <a class="hero-product-slide" href="product.php?slug=<?= homeEscape($heroProduct['slug']) ?>" data-hero-slide="<?= (int) $heroIndex ?>" aria-hidden="true" tabindex="-1">
-                            <img src="<?= homeEscape($baseUrl . '/' . ltrim($heroProduct['image_path'], '/')) ?>" alt="<?= homeEscape((string) ($heroProduct['image_alt'] ?: $heroProduct['name'])) ?>" loading="<?= $heroIndex === 0 ? 'eager' : 'lazy' ?>">
+                        <a class="hero-product-slide<?= $heroIndex === 0 ? ' is-active' : '' ?>" href="product.php?slug=<?= homeEscape($heroProduct['slug']) ?>" data-hero-slide="<?= (int) $heroIndex ?>" aria-hidden="<?= $heroIndex === 0 ? 'false' : 'true' ?>"<?= $heroIndex === 0 ? '' : ' tabindex="-1"' ?>>
+                            <img src="<?= homeEscape($baseUrl . '/' . ltrim($heroProduct['image_path'], '/')) ?>" alt="<?= homeEscape((string) ($heroProduct['image_alt'] ?: $heroProduct['name'])) ?>" loading="eager" decoding="async">
                             <span class="hero-product-caption">
                                 <span class="hero-product-eyebrow">NOW IN THE EVERYDAY EDIT</span>
                                 <span class="hero-product-name"><?= homeEscape($heroProduct['name']) ?></span>
@@ -225,7 +225,9 @@ $departments = $departmentsQuery->fetchAll();
     if (progress) { progress.classList.remove('is-running'); void progress.offsetWidth; progress.classList.add('is-running'); }
   };
   showRandom();
-  window.setInterval(showRandom, 6000);
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.setInterval(showRandom, 6000);
+  }
 })();
 </script>
 
