@@ -38,6 +38,15 @@ $featuredQuery = $pdo->query(
 );
 $featuredProducts = $featuredQuery->fetchAll();
 
+$heroProducts = array_slice(
+    array_values(array_filter(
+        $featuredProducts,
+        static fn(array $product): bool => !empty($product['image_path'])
+    )),
+    0,
+    3
+);
+
 $departmentsQuery = $pdo->query(
     "SELECT c.id, c.name, c.slug, c.description, COUNT(DISTINCT p.id) AS product_count
      FROM categories c
@@ -58,7 +67,7 @@ $departments = $departmentsQuery->fetchAll();
     <title><?= homeEscape($appName) ?> — Find your everyday favourite</title>
     <meta name="description" content="Discover beauty, fashion, bags, accessories and home essentials at <?= homeEscape($appName) ?>. Find your next everyday favourite.">
     <link rel="icon" type="image/svg+xml" href="<?= homeEscape($baseUrl) ?>/favicon.svg?v=20261216">
-    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css?v=20261226-mobile-hero">
+    <link rel="stylesheet" href="<?= homeEscape($baseUrl) ?>/assets/css/app.css?v=20261226-product-billboard">
 </head>
 <body class="home-page">
     <header class="site-header">
@@ -92,6 +101,22 @@ $departments = $departmentsQuery->fetchAll();
                     <a class="text-action" href="category.php?slug=beauty-cosmetics">Shop beauty <span aria-hidden="true">→</span></a>
                 </div>
             </div>
+            <?php if ($heroProducts): ?>
+                <div class="hero-product-showcase" aria-label="Featured products">
+                    <?php foreach ($heroProducts as $heroIndex => $heroProduct): ?>
+                        <a class="hero-product-card hero-product-card-<?= (int) $heroIndex + 1 ?>" href="product.php?slug=<?= homeEscape($heroProduct['slug']) ?>">
+                            <span class="hero-product-image">
+                                <img src="<?= homeEscape($baseUrl . '/' . ltrim($heroProduct['image_path'], '/')) ?>" alt="<?= homeEscape((string) ($heroProduct['image_alt'] ?: $heroProduct['name'])) ?>" loading="lazy">
+                            </span>
+                            <span class="hero-product-info">
+                                <span class="hero-product-name"><?= homeEscape($heroProduct['name']) ?></span>
+                                <span class="hero-product-price">GH₵ <?= number_format((float) $heroProduct['price'], 2) ?></span>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                    <span class="hero-showcase-label">THE EDIT · SHOP THE LOOK</span>
+                </div>
+            <?php endif; ?>
             <div class="hero-caption"><span>01 — 02</span><span>BEAUTY, STYLE & THE LITTLE THINGS</span></div>
             <div class="hero-side-note">MADE FOR YOUR EVERYDAY</div>
         </section>
