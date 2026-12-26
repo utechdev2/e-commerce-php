@@ -585,3 +585,54 @@ html{scroll-padding-top:100px}body{background:var(--surface);color:var(--ink)}::
     background-position:center,58% center;
   }
 }
+
+
+/* Mobile homepage hero — keep the first screen balanced and compact. */
+@media(max-width:700px){
+  .home-hero{
+    min-height:540px;
+    padding:52px 22px 66px;
+    align-items:center;
+  }
+  .home-hero .hero-inner{
+    max-width:100%;
+  }
+  .home-hero h1{
+    font-size:clamp(48px,12vw,64px);
+    line-height:.96;
+    margin:18px 0 16px;
+    letter-spacing:-.06em;
+  }
+  .home-hero .hero-description{
+    max-width:330px;
+    font-size:12px;
+    line-height:1.7;
+  }
+  .home-hero .hero-actions{
+    flex-direction:row;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:14px 18px;
+    margin-top:22px;
+  }
+  .home-hero .primary-action{
+    min-height:46px;
+    padding:0 18px;
+    gap:14px;
+    font-size:10px;
+  }
+  .home-hero .text-action{
+    font-size:10px;
+  }
+  .home-hero .hero-caption{
+    left:22px;
+    right:22px;
+    bottom:17px;
+  }
+}
+@media(max-width:380px){
+  .home-hero{min-height:520px;padding:44px 18px 62px}
+  .home-hero h1{font-size:47px}
+  .home-hero .hero-actions{gap:12px}
+  .home-hero .primary-action{padding:0 15px;font-size:9px}
+}
